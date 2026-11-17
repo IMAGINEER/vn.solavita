@@ -39,7 +39,7 @@ Email vn@solavita.com hoặc biểu mẫu tại https://vn.solavita.com/contact-
 | `/solutions/solahome/` | Dòng mái nhà: ước tính gói theo hóa đơn và diện tích mái, chọn cách lắp theo loại mái (SolaRoof / SolaLoft), mô phỏng dòng điện ngày / đêm / mất lưới, kinh tế hoàn vốn, dự án thực tế, quy trình lắp đặt & hậu mãi, FAQ. |
 | `/solutions/business-solar/` | Ba gói cho doanh nghiệp / ba pha kèm bảng thông số và FAQ. |
 | `/products/[slug]/` | Trang chi tiết từng dòng thiết bị: tấm pin, biến tần, pin lưu trữ, ESS All-in-One — kèm thông số và tài liệu tải về. |
-| `/cases/` | Danh mục công trình thực tế. Công trình đã xác minh tại Việt Nam sẽ được bổ sung khi có dữ liệu. |
+| `/cases/` | Danh mục công trình thực tế tại Việt Nam và quốc tế — công suất, cấu hình pin lưu trữ và bộ biến tần. |
 | `/about-us/` | Câu chuyện doanh nghiệp; quan hệ với tập đoàn SKYWORTH; các chỉ số thương hiệu. |
 | `/support/` | FAQ về lắp đặt, sản phẩm, giám sát, bảo hành, xử lý sự cố. |
 | `/support/installation/` | Quy trình khảo sát, thiết kế, thi công và bàn giao hệ thống. |

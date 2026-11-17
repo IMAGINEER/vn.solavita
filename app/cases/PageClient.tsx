@@ -20,8 +20,8 @@ import VnCaseCard from '@/components/cases/VnCaseCard'
  * published reference installations are split into two bubble-box
  * categories —
  *
- *   Hộ gia đình                     → 12 công trình + 3 dự án tại Việt Nam
- *   Công nghiệp & thương mại       →  4 công trình
+ *   Hộ gia đình                     → 12 công trình quốc tế + 8 dự án tại Việt Nam
+ *   Công nghiệp & thương mại       →  4 công trình quốc tế + 1 dự án tại Việt Nam
  *
  * and every card uses the new format: type badge → capacity → place.
  * The case facts themselves come from the Skyworth PV overseas case
@@ -29,9 +29,8 @@ import VnCaseCard from '@/components/cases/VnCaseCard'
  * `docs/20260921_创维光伏海外案例.pptx` for the Vietnamese projects),
  * which supersede the docx figures.
  *
- * Photos: every published case carries a photo taken from the case deck.
- * The Bắc Ninh sunroom is the one entry whose deck photo is still
- * pending — it renders the neutral placeholder.
+ * Photos: every published case carries a photo taken from the matching
+ * case deck slide.
  */
 export default function CasesPage() {
   return (
@@ -62,9 +61,9 @@ export default function CasesPage() {
               Hệ thống cho hộ gia đình, <span className="text-gradient">thiết kế theo từng mái nhà</span>
             </h2>
             <p className="mt-4 text-base md:text-lg text-uk-slate font-cw-regular leading-relaxed max-w-3xl mx-auto">
-              Ba dự án tại Việt Nam đứng đầu — nhà hàng Qili Xiang và nhà
-              kính Bắc Ninh dùng hệ SolaLoft, nhà phố Bình Dương dùng hệ
-              SolaRoof — bên dưới là các công trình tham chiếu tại châu Á,
+              Các dự án tại Việt Nam đứng đầu — từ nhà phố, nhà kính đến
+              mái công trình thương mại, dùng hệ SolaLoft, SolaRoof hoặc
+              hệ hybrid — bên dưới là các công trình tham chiếu tại châu Á,
               châu Âu và Tây Phi, thể hiện công suất dàn pin, cấu hình pin
               lưu trữ và công suất bộ biến tần của từng hệ thống.
             </p>

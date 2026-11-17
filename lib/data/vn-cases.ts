@@ -1,17 +1,19 @@
 /**
  * Case studies — Vietnam site.
  *
- * Source of truth: the Skyworth PV overseas case deck. The overseas
+ * Source of truth: the Skyworth PV overseas case decks. The overseas
  * entries below come from `docs/创维光伏海外案例2.0(1).pptx`; the
- * Vietnamese entries come from the newer
- * `docs/20260921_创维光伏海外案例.pptx`. Every capacity, date and
- * system description states only what the deck's slide text states.
+ * Vietnamese entries come from `docs/20260921_创维光伏海外案例.pptx`
+ * (the Bình Dương card predates the current revision of that deck).
+ * Every capacity, date and system description states only what the
+ * deck's slide text states.
  *
- * The three Vietnamese projects (Qili Xiang Restaurant, Bình Dương,
- * Bắc Ninh sunroom) are the ones the deck documents for Vietnam, and
- * every figure on their cards is read straight off the matching slide.
- * Where a deck slide prints no figure the card renders a visible TBD
- * instead — an unverified number is never published.
+ * Slides 1, 2, 3, 4, 6, 7, 8 and 9 of the current deck document eight
+ * Vietnamese projects below; the Bình Dương card predates this deck
+ * revision. Slide 5 repeats slide 7's 9,92 kW Bắc Ninh specification,
+ * so it is represented by the same Bắc Ninh sunroom card. Where a deck
+ * slide prints no figure the card renders a visible TBD instead — an
+ * unverified number is never published.
  *
  * The card format is unchanged:
  *
@@ -78,14 +80,15 @@ export const CASE_TYPE_LABELS: Record<VnCaseType, string> = {
 
 export const vnCases: VnCase[] = [
   /* ── Việt Nam ────────────────────────────────────────────────────────── */
-  // The three Vietnamese projects from the Skyworth PV overseas case
-  // deck (`docs/20260921_创维光伏海外案例.pptx`). They lead the case
-  // list — and therefore the homepage's case strip — because they are
-  // the references a Vietnamese visitor recognises.
+  // Vietnamese projects from the Skyworth PV overseas case deck
+  // (`docs/20260921_创维光伏海外案例.pptx`). They lead the case list —
+  // and therefore the homepage's case strip — because they are the
+  // references a Vietnamese visitor recognises.
   //
-  // Slides 4, 5 and 10 of the deck document these three projects; the
-  // capacity and equipment mix below are copied from those slides, and
-  // each photo is the slide's own image.
+  // Slide 2 documents the Qili Xiang restaurant; slide 7 the Bắc Ninh
+  // sunroom. The remaining Vietnamese cards are drawn from slides 1, 3,
+  // 4, 6, 8 and 9. The Bình Dương card predates the current deck
+  // revision. Each photo is the matching slide's own image.
   {
     slug: 'vietnam-qili-xiang-restaurant',
     type: 'residential',
@@ -130,6 +133,81 @@ export const vnCases: VnCase[] = [
     imageDescription:
       'Hệ SolaLoft mái kính trên mái nhà tại Bắc Ninh',
     featured: true,
+  },
+  {
+    // Deck slide 1 — 亚洲户用案例 — 越南 Hà Nội (Hoàng Mai)
+    slug: 'vietnam-hanoi-6kw-10kwh',
+    type: 'residential',
+    typeLabel: CASE_TYPE_LABELS.residential,
+    name: 'Nhà phố tại Hà Nội',
+    capacity: '6 kW / 10 kWh',
+    place: 'Hà Nội · Hoàng Mai',
+    country: 'Việt Nam',
+    description:
+      'Hệ hybrid cho hộ gia đình — bộ biến tần hybrid 6 kW và 10 kWh pin lưu trữ.',
+    imagePath: '/images/cases/vietnam-hanoi-6kw-10kwh.webp',
+    imageDescription:
+      'Hệ thống điện mặt trời trên mái một căn nhà tại Hà Nội',
+  },
+  {
+    // Deck slide 3 — 亚洲户用案例 — 越南 TP. Hồ Chí Minh
+    slug: 'vietnam-hcmc-solaloft-9-3kw',
+    type: 'residential',
+    typeLabel: CASE_TYPE_LABELS.residential,
+    name: 'SolaLoft tại TP. Hồ Chí Minh',
+    capacity: '9,3 kW',
+    place: 'TP. Hồ Chí Minh',
+    country: 'Việt Nam',
+    description:
+      'Hệ SolaLoft — dàn pin 9,3 kW, bộ biến tần lưu trữ 3 pha 10 kW và pin 14,3 kWh.',
+    imagePath: '/images/cases/vietnam-hcmc-solaloft-9-3kw.webp',
+    imageDescription:
+      'Dàn pin SolaLoft trên mái nhà tại TP. Hồ Chí Minh',
+  },
+  {
+    // Deck slide 4 — 亚洲户用案例 — 越南 Hà Nội
+    slug: 'vietnam-hanoi-solaloft-8-68kw',
+    type: 'residential',
+    typeLabel: CASE_TYPE_LABELS.residential,
+    name: 'SolaLoft tại Hà Nội',
+    capacity: '8,68 kW',
+    place: 'Hà Nội',
+    country: 'Việt Nam',
+    description:
+      'Hệ SolaLoft — dàn pin 8,68 kW, bộ biến tần lưu trữ 3 pha 10 kW và pin 14,3 kWh.',
+    imagePath: '/images/cases/vietnam-hanoi-solaloft-8-68kw.webp',
+    imageDescription:
+      'Dàn pin SolaLoft trên mái nhà tại Hà Nội',
+  },
+  {
+    // Deck slide 6 — 亚洲户用案例 — 越南 Bắc Ninh
+    slug: 'vietnam-bac-ninh-solaroof-16-12kw',
+    type: 'residential',
+    typeLabel: CASE_TYPE_LABELS.residential,
+    name: 'SolaRoof tại Bắc Ninh',
+    capacity: '16,12 kW',
+    place: 'Bắc Ninh',
+    country: 'Việt Nam',
+    description:
+      'Hệ SolaRoof trên mái dốc — dàn pin 16,12 kW, bộ biến tần lưu trữ 3 pha 15 kW và pin 14,3 kWh.',
+    imagePath: '/images/cases/vietnam-bac-ninh-solaroof-16-12kw.webp',
+    imageDescription:
+      'Hệ SolaRoof trên mái dốc tại Bắc Ninh',
+  },
+  {
+    // Deck slide 9 — 亚洲户用案例 — 越南 Bắc Giang (mái tôn)
+    slug: 'vietnam-bac-giang-24-8kw',
+    type: 'residential',
+    typeLabel: CASE_TYPE_LABELS.residential,
+    name: 'Công trình tại Bắc Giang',
+    capacity: '24,8 kW',
+    place: 'Bắc Giang',
+    country: 'Việt Nam',
+    description:
+      'Hệ điện mặt trời trên mái tôn — dàn pin 24,8 kW, bộ biến tần lưu trữ 3 pha 20 kW và pin 14,3 kWh.',
+    imagePath: '/images/cases/vietnam-bac-giang-24-8kw.webp',
+    imageDescription:
+      'Dàn pin trên mái tôn của công trình tại Bắc Giang',
   },
 
   /* ── Hộ gia đình ─────────────────────────────────────────────────────── */
@@ -303,6 +381,21 @@ export const vnCases: VnCase[] = [
   },
 
   /* ── Công nghiệp & thương mại ────────────────────────────────────────── */
+  {
+    // Deck slide 8 — 亚洲工商业案例 — 越南 Bắc Ninh (mái tôn)
+    slug: 'vietnam-bac-ninh-ci-22-32kw',
+    type: 'commercial',
+    typeLabel: CASE_TYPE_LABELS.commercial,
+    name: 'Mái tôn tại Bắc Ninh',
+    capacity: '22,32 kW',
+    place: 'Bắc Ninh',
+    country: 'Việt Nam',
+    description:
+      'Hệ điện mặt trời trên mái tôn — dàn pin 22,32 kW, bộ biến tần lưu trữ 3 pha 20 kW và pin 14,3 kWh.',
+    imagePath: '/images/cases/vietnam-bac-ninh-ci-22-32kw.webp',
+    imageDescription:
+      'Dàn pin trên mái tôn của công trình tại Bắc Ninh',
+  },
   {
     // Deck slide 35 — 非洲工商业案例—非洲 塞内加尔
     slug: 'senegal-africa-1mw-3mwh',
