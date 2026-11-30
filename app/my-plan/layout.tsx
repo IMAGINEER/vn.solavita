@@ -16,6 +16,9 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Kế hoạch của bạn',
   robots: { index: false, follow: false, nocache: true },
+  // The page URL carries the private plan token. Never send it as a
+  // referrer to outbound links (social icons, third-party sites).
+  other: { referrer: 'no-referrer' },
 }
 
 export default function MyPlanLayout({

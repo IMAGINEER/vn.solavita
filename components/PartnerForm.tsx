@@ -55,13 +55,14 @@ export default function PartnerForm({
     email: '',
     partnerTrack: defaultTrack ?? 'core-service',
     message: '',
+    consent: false,
   })
   const [errors, setErrors] = useState<{ [k: string]: string }>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
   const [submitError, setSubmitError] = useState('')
 
-  const update = (field: keyof typeof form, value: string) => {
+  const update = (field: keyof typeof form, value: string | boolean) => {
     setForm((prev) => ({ ...prev, [field]: value }))
     if (errors[field]) {
       setErrors((prev) => {
@@ -87,6 +88,10 @@ export default function PartnerForm({
       next.email = 'Vui lòng nhập địa chỉ email hợp lệ.'
     }
     if (!form.partnerTrack) next.partnerTrack = 'Vui lòng chọn hình thức hợp tác.'
+    if (!form.consent) {
+      next.consent =
+        'Vui lòng đồng ý để Solavita xử lý thông tin của bạn cho yêu cầu hợp tác này.'
+    }
     setErrors(next)
     return Object.keys(next).length === 0
   }
@@ -107,6 +112,7 @@ export default function PartnerForm({
           email: form.email.trim(),
           partnerTrack: form.partnerTrack,
           message: form.message.trim() || undefined,
+          consent: form.consent === true,
         }),
       })
       const data = await res.json()
@@ -322,14 +328,29 @@ export default function PartnerForm({
                 </p>
               )}
 
-              {/* Privacy */}
-              <p className="text-xs text-uk-slate/80 leading-relaxed pt-2">
-                Khi gửi thông tin, bạn đồng ý với{' '}
-                <a href="/privacy/" className="text-uk-teal-dark underline">
-                  Chính sách bảo mật
-                </a>
-                . Dữ liệu chỉ được dùng để xem xét yêu cầu hợp tác của bạn.
-              </p>
+              {/* Privacy consent — explicit opt-in, required by the
+                  server. Never pre-checked. */}
+              <div className="pt-2">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.consent}
+                    onChange={(e) => update('consent', e.target.checked)}
+                    className="mt-0.5 w-4 h-4 shrink-0 rounded border-uk-line text-uk-teal focus:ring-uk-teal"
+                  />
+                  <span className="text-xs text-uk-slate/80 leading-relaxed">
+                    Tôi đồng ý để Solavita xử lý thông tin cá nhân của tôi nhằm
+                    xem xét yêu cầu hợp tác này, theo{' '}
+                    <a href="/privacy/" className="text-uk-teal-dark underline">
+                      Chính sách bảo mật
+                    </a>
+                    . Thông tin không được dùng cho mục đích tiếp thị.
+                  </span>
+                </label>
+                {errors.consent && (
+                  <p className="text-red-500 text-xs mt-1">{errors.consent}</p>
+                )}
+              </div>
             </form>
           )}
         </motion.div>

@@ -1,0 +1,21 @@
+import fs from 'node:fs'
+const BASE='http://127.0.0.1:9222'
+const W=Number(process.argv[2]||390); const H=Number(process.argv[3]||1400)
+const sleep=(ms)=>new Promise(r=>setTimeout(r,ms))
+const list=await (await fetch(`${BASE}/json/list`)).json()
+const page=list.find(t=>t.type==='page')
+const ws=new WebSocket(page.webSocketDebuggerUrl)
+let id=0; const pend=new Map()
+ws.onmessage=e=>{const m=JSON.parse(e.data); if(pend.has(m.id)){pend.get(m.id)(m); pend.delete(m.id)}}
+await new Promise(r=>ws.onopen=r)
+const send=(m,p={})=>new Promise(res=>{const n=++id; pend.set(n,res); ws.send(JSON.stringify({id:n,method:m,params:p}))})
+await send('Page.enable')
+await send('Emulation.setDeviceMetricsOverride',{width:W,height:H,deviceScaleFactor:2,mobile:true})
+await send('Page.navigate',{url:'http://127.0.0.1:3000/preview-my-plan/'})
+await sleep(8000)
+await send('Runtime.evaluate',{expression:`(()=>{const s=document.createElement('style');s.textContent='[style*="opacity: 0"]{opacity:1 !important;transform:none !important}';document.head.appendChild(s);document.querySelectorAll('[style]').forEach(el=>{if(el.style.opacity==='0'){el.style.setProperty('opacity','1','important');el.style.setProperty('transform','none','important')}});return 1})()`,returnByValue:true})
+await sleep(400)
+const shot=await send('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width:W,height:H,scale:1}})
+fs.writeFileSync(`D:/VN.solavita/.tmp-check/myplan-top-${W}.png`,Buffer.from(shot.result.data,'base64'))
+console.log('saved', W)
+ws.close()

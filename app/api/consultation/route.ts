@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { consultationConfirmationEmail } from '@/lib/emails/consultation-confirmation'
 import { sendEmail } from '@/lib/emails/send'
+import { PRIVACY_POLICY_VERSION } from '@/lib/privacy'
+import { clientIp, rateLimit } from '@/lib/rate-limit'
 
 /**
  * Base URL used to build the personalised /my-plan link baked into the
@@ -14,6 +16,17 @@ const SITE_URL =
   'https://vn.solavita.com'
 
 export async function POST(request: Request) {
+  const limited = rateLimit(`consultation:${clientIp(request)}`, 8)
+  if (!limited.ok) {
+    return NextResponse.json(
+      { success: false, message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limited.retryAfter) },
+      }
+    )
+  }
+
   try {
     const body = await request.json()
     const {
@@ -29,6 +42,8 @@ export async function POST(request: Request) {
       roofType,
       // Step 5
       salutation, firstName, lastName, email, phone,
+      // Explicit privacy consent from the required checkbox.
+      consent,
       // Optional context tag seeded by the caller — e.g. the C&I
       // energy profile from /solutions/business-solar. Stored in
       // `business_profile` (see migration
@@ -54,6 +69,16 @@ export async function POST(request: Request) {
     ) {
       return NextResponse.json(
         { success: false, message: 'Required fields missing' },
+        { status: 400 }
+      )
+    }
+
+    // Explicit consent is mandatory. A missing/false value is rejected
+    // here even if a tampered client bypasses the checkbox — the server
+    // is the evidence boundary, not the UI.
+    if (consent !== true) {
+      return NextResponse.json(
+        { success: false, message: 'Consent is required' },
         { status: 400 }
       )
     }
@@ -130,63 +155,33 @@ export async function POST(request: Request) {
       street: null,
       house_number: null,
       postal_code: null,
-      // Bump on every write (INSERT or UPDATE) so /admin/leads sort
-      // by updated_at DESC bubbles dedup re-submissions to the top.
-      // created_at stays immutable - first-registration semantics.
+      // Bump on every write so /admin/leads sorts latest first.
+      // created_at stays immutable.
       updated_at: new Date().toISOString(),
-      // Hardcoded 'vn' from this site. On UPDATE we strip this to preserve
-      // the original country from the first registration (so a lead from
-      // another Solavita site doesn't get re-tagged as VN if a VN user
-      // re-submits the same email).
+      // Hardcoded 'vn' from this site.
       country: 'vn',
+      // Consent evidence. The shared table already has `privacy_consent`
+      // and `consent_version` for the sibling country sites; reuse them.
+      // `privacy_consent_at` is the server-side receipt time (not a
+      // client timestamp).
+      privacy_consent: true,
+      privacy_consent_at: new Date().toISOString(),
+      consent_version: PRIVACY_POLICY_VERSION,
     }
 
-    // Dedup - same email already registered → UPDATE the original row with the
-    // new fields instead of erroring, and inform the user they already registered.
+    // Always INSERT. The previous email-based UPDATE let an
+    // unauthenticated visitor overwrite another person's lead just by
+    // knowing their email, and the `alreadyRegistered` flag doubled as
+    // an email-enumeration oracle. Repeat submissions now create a new
+    // row; the admin merges duplicates manually. If verified
+    // self-service editing is needed later, add an email-OTP flow that
+    // proves ownership before touching an existing row.
     //
-    // **Country-scoped dedup**: every Solavita site shares the same
-    // `consultation_leads` table, but each site only dedups against its
-    // own country. Two users with the same email on different country
-    // sites are two different leads; never merge them.
-    const { data: existing } = await supabase
-      .from('consultation_leads')
-      .select('id')
-      .eq('email', email)
-      .eq('country', 'vn')
-      .maybeSingle()
-
-    if (existing) {
-      // Defensive: even though the dedup SELECT filters by
-      // `country='vn'`, don't blindly overwrite the row's country field
-      // on UPDATE. Stays safe if the row's country is ever flipped
-      // out-of-band (manual SQL fix, data migration, etc.).
-      const { country: _omitCountry, ...updatePayload } = payload
-      const { error: updateError } = await supabase
-        .from('consultation_leads')
-        .update(updatePayload)
-        .eq('id', existing.id)
-
-      if (updateError) {
-        console.error('Consultation update error:', updateError)
-        return NextResponse.json(
-          { success: false, message: 'Đã xảy ra lỗi. Vui lòng thử lại.' },
-          { status: 500 }
-        )
-      }
-
-      return NextResponse.json({
-        success: true,
-        alreadyRegistered: true,
-        message:
-          'Email này đã được đăng ký trước đó. Thông tin của bạn đã được cập nhật. Nếu chưa nhận được phản hồi, vui lòng liên hệ đội ngũ SKYWORTH Việt Nam (vn@solavita.com).',
-      })
-    }
-
-    // New lead - insert. Capture the inserted row's id + plan_token so we
-    // can (a) bake a personalised /my-plan link into the email and
-    // (b) record `plan_provider_id` so Resend webhooks can update the
-    // lifecycle columns on delivery / open.
-    const { data: inserted, error: insertError } = await supabase
+    // Capture the inserted row's id + plan_token so we can (a) bake a
+    // personalised /my-plan link into the email and (b) record
+    // `plan_provider_id` so Resend webhooks can update the lifecycle
+    // columns on delivery / open.
+    let insertResult = await supabase
       .from('consultation_leads')
       .insert({
         ...payload,
@@ -194,6 +189,33 @@ export async function POST(request: Request) {
       })
       .select('id, plan_token')
       .single()
+
+    // Transitional fallback for deployments that have not applied
+    // 20261130000000_vn_consent_evidence.sql yet: save the lead, but
+    // log loudly that the consent evidence was not persisted. Apply the
+    // migration before deploying this code.
+    if (
+      insertResult.error &&
+      (insertResult.error.code === '42703' ||
+        /column .* does not exist|schema cache/i.test(insertResult.error.message))
+    ) {
+      const {
+        privacy_consent: _privacyConsent,
+        privacy_consent_at: _privacyConsentAt,
+        consent_version: _consentVersion,
+        ...legacyPayload
+      } = payload
+      console.warn(
+        '[/api/consultation] consent columns missing — retrying without consent evidence. Apply supabase/migrations/20261130000000_vn_consent_evidence.sql',
+      )
+      insertResult = await supabase
+        .from('consultation_leads')
+        .insert({ ...legacyPayload, email })
+        .select('id, plan_token')
+        .single()
+    }
+
+    const { data: inserted, error: insertError } = insertResult
 
     if (insertError || !inserted) {
       console.error('Consultation insert error:', insertError)
@@ -268,10 +290,12 @@ export async function POST(request: Request) {
     })
 
   } catch (error) {
+    // Log the detail server-side only. The response deliberately does
+    // not echo database/provider messages: they can contain PII (e.g.
+    // PostgREST unique-violation details) and internal schema hints.
     console.error('Consultation API error:', error)
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error'
     return NextResponse.json(
-      { success: false, message: `Internal server error: ${errorMessage}` },
+      { success: false, message: 'Đã xảy ra lỗi. Vui lòng thử lại.' },
       { status: 500 }
     )
   }

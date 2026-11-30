@@ -9,6 +9,7 @@ import LocaleMenu from '@/components/LocaleMenu'
 import PartnerFormModal, {
   usePartnerFormModalEvent,
 } from '@/components/PartnerFormModal'
+import { CookieSettingsButton } from '@/components/CookieConsent'
 import {
   SITE_LEGAL_NAME,
   SITE_COMPANY_NUMBER,
@@ -236,8 +237,8 @@ export default function Footer({
   ]
 
   // Legal links - promoted from the bottom bar to a dedicated column.
-  // The /cookies page now serves as the sole reference for cookie use;
-  // there is no longer a separate settings panel.
+  // The /cookies page documents the actual cookies; the "Cài đặt cookie"
+  // button below reopens the consent panel so a choice can be withdrawn.
   const legalLinks: FooterLink[] = [
     { label: 'Điều khoản sử dụng', href: '/terms/', external: false },
     { label: 'Chính sách bảo mật', href: '/privacy/', external: false },
@@ -383,6 +384,11 @@ export default function Footer({
                   </a>
                 </li>
               ))}
+              <li>
+                <CookieSettingsButton className={linkClass}>
+                  Cài đặt cookie
+                </CookieSettingsButton>
+              </li>
             </ul>
           </div>
         </div>

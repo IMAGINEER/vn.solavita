@@ -66,6 +66,26 @@ const STORAGE_KEY = 'cookie_consent'
 // gtag calls, no console spam.
 const GA_ID = process.env.NEXT_PUBLIC_GA4_ID
 
+/**
+ * Strip sensitive query parameters before a URL is sent to Google.
+ * `/my-plan?id=<plan_token>` grants read access to a consultation
+ * summary; that token must never appear in GA4 page_location, referrer
+ * reports, or shared dashboards.
+ */
+function safePageLocation(): string {
+  if (typeof window === 'undefined') return ''
+  try {
+    const url = new URL(window.location.href)
+    for (const key of ['id', 'token', 'planToken', 'email', 'phone']) {
+      url.searchParams.delete(key)
+    }
+    url.hash = ''
+    return url.toString()
+  } catch {
+    return window.location.pathname
+  }
+}
+
 /** Read `analytics` consent without doing any I/O beyond localStorage. */
 function readAnalyticsConsent(): boolean {
   if (typeof window === 'undefined') return false
@@ -134,7 +154,7 @@ export default function GoogleAnalyticsConsent() {
         prevPath = next
         window.gtag('event', 'page_view', {
           page_path: next,
-          page_location: window.location.href,
+          page_location: safePageLocation(),
         })
       }
     }, 250)
@@ -163,7 +183,15 @@ export default function GoogleAnalyticsConsent() {
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            gtag('config', '${GA_ID}', { transport_type: 'beacon' });
+            // Redact plan tokens and contact fields from the landing hit
+            // as well as SPA route changes.
+            var u = new URL(window.location.href);
+            ['id','token','planToken','email','phone'].forEach(function(k){u.searchParams.delete(k)});
+            u.hash = '';
+            gtag('config', '${GA_ID}', {
+              transport_type: 'beacon',
+              page_location: u.toString()
+            });
           `,
         }}
       />

@@ -19,13 +19,9 @@ import {
   getPlan,
   recommendPlan,
   calculateROI,
-  DEFAULT_ROI_IMPORT_PRICE_GBP,
-  DEFAULT_ROI_EXPORT_PRICE_GBP,
-  ROI_SELF_CONSUMPTION_BASE_RATE,
   type PlanId,
   type Plan,
   type PlanRoi,
-  type RoiAssumptions,
   type ConsultationInput,
   type HomeDetails,
 } from '../_lib/calc'
@@ -50,20 +46,17 @@ interface MyPlanClientProps {
  *
  * State model:
  *   - `selectedPlanId` controls which plan bundle is active.
- *   - `importPriceGbp` / `exportPriceGbp` are user-tweakable so the
- *     customer can model their actual tariff. They survive plan
- *     switches - they describe the household's tariff, not the
- *     hardware, so a package swap shouldn't reset them.
- *   - Everything else (`plan`, `assumptions`, `metrics`, `systemKw`) is
- *     derived via `useMemo`. Switching plans re-renders only the
- *     affected children - never the whole tree.
+ *   - Everything else (`plan`, `metrics`, `systemKw`) is derived via
+ *     `useMemo`. Switching plans re-renders only the affected children
+ *     - never the whole tree.
  *
  * The "Choose your plan" card is a 6-plan selector. Solar panels /
  * battery / inverter are NOT independently adjustable: switching plans
- * swaps the whole configuration as a bundle. Self-consumption rate is
- * derived from the active plan (battery=100%, no-battery=35%) and is
- * not editable - it depends on hardware. Import and export prices are
- * surfaced as sliders in the "View calculation assumptions" disclosure.
+ * swaps the whole configuration as a bundle.
+ *
+ * Site Việt Nam không công bố giá bán: mọi con số tiền (đầu tư, tiết
+ * kiệm, hoàn vốn) đều được thay bằng "báo giá theo cấu hình", và trang
+ * chỉ hiển thị các chỉ số sản lượng phi tiền tệ.
  */
 export default function MyPlanClient({
   consultation,
@@ -78,59 +71,19 @@ export default function MyPlanClient({
 
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(recommendedPlanId)
 
-  // Giả định biểu giá do người dùng điều chỉnh. Khởi tạo từ biểu giá
-  // điện lưới dân dụng (đang chờ xác nhận) và mức giá phát lên lưới
-  // hiện tại (đang chờ xác nhận). Độc lập với lựa chọn gói - người dùng
-  // trả cùng một đơn giá điện lưới cho mọi gói, nên các giá trị này
-  // được giữ nguyên khi chuyển gói.
-  const [importPriceGbp, setImportPriceGbp] = useState<number>(DEFAULT_ROI_IMPORT_PRICE_GBP)
-  const [exportPriceGbp, setExportPriceGbp] = useState<number>(DEFAULT_ROI_EXPORT_PRICE_GBP)
-  // Self-consumption rate is also user-tweakable so a customer can model
-  // their actual usage pattern (e.g. all-day-out household). Seeded from
-  // the recommended plan's automatic default (battery=100%, no=35%) on
-  // first mount; thereafter the value persists across plan switches.
-  const [selfConsumptionRate, setSelfConsumptionRate] = useState<number>(
-    () => {
-      const seedPlan = getPlan(recommendedPlanId)
-      return seedPlan.batteryKwh > 0 ? 1 : ROI_SELF_CONSUMPTION_BASE_RATE
-    },
-  )
-
-  /**
-   * Ghi đè ngân sách năng lượng hằng năm do người dùng điều chỉnh
-   * (₦/năm). Khi được đặt, giá trị này thay thế mức trần từ khoảng đã
-   * chọn / phép suy ngược trong công cụ tính. Được hiển thị dưới dạng
-   * thanh trượt trong mục "Xem giả định tính toán" của `CustomiseCard`
-   * để người dùng chọn "Không chắc chắn" có thể nhập mức chi phí giả
-   * định mà không cần mở lại biểu mẫu tư vấn. `undefined` = dùng mặc
-   * định của công cụ tính (khoảng đã chọn hoặc suy ngược + mức trần cứng).
-   */
-  const [userFuelBudgetOverrideNgn, setUserFuelBudgetOverrideNgn] =
-    useState<number | undefined>(undefined)
-
   // Single derivation point - every metric comes from this useMemo.
   const plan: Plan = useMemo(() => getPlan(selectedPlanId), [selectedPlanId])
-  // Assumptions: legacy RoiAssumptions object. The calculator bakes its
-  // own tariffs internally so the assumptions are not currently
-  // consumed - kept exported to keep the slider UI in the tree without
-  // rippling. If user-tweakable tariffs come back, pass `assumptions`
-  // into `calculateROI(plan, consultation, assumptions)`.
-  const assumptions: RoiAssumptions = useMemo(
-    () => ({
-      importPriceGbp,
-      exportPriceGbp,
-      selfConsumptionRate,
-    }),
-    [importPriceGbp, exportPriceGbp, selfConsumptionRate],
-  )
+  // Chỉ các chỉ số phi tiền tệ (sản lượng, tự tiêu thụ, phát lên lưới)
+  // được hiển thị. Giá bán / tiết kiệm / hoàn vốn đều là báo giá theo
+  // cấu hình, nên không có tham số người dùng nào cho biểu giá.
   const metrics: PlanRoi = useMemo(
-    () => calculateROI(plan, consultation, userFuelBudgetOverrideNgn),
-    [plan, consultation, userFuelBudgetOverrideNgn],
+    () => calculateROI(plan, consultation),
+    [plan, consultation],
   )
-  const systemKw = useMemo(
-    () => plan.panels * 0.46, // 460 W per panel - same constant as in calc.ts
-    [plan],
-  )
+  // `plan.panels` is an alias for `kwp` on the current catalogue, so the
+  // system size is the plan's kWp directly (multiplying by a per-panel
+  // wattage here produced a ~3.4 kWp label for a 7.44 kWp plan).
+  const systemKw = plan.kwp
 
   // After "Talk to an expert" the 3 CTA surfaces (OfferCard /
   // PlanSummaryAside / MobileStickyCTA) flip to an inline success
@@ -283,18 +236,10 @@ export default function MyPlanClient({
                   selectedPlanId={selectedPlanId}
                   recommendedPlanId={recommendedPlanId}
                   onSelectPlan={setSelectedPlanId}
-                  assumptions={assumptions}
-                  onImportPriceChange={setImportPriceGbp}
-                  onExportPriceChange={setExportPriceGbp}
-                  onSelfConsumptionRateChange={setSelfConsumptionRate}
-                  metrics={metrics}
-                  onFuelBudgetOverrideChange={setUserFuelBudgetOverrideNgn}
                 />
               </div>
               <SavingsSection metrics={metrics} region={consultation.region} />
               <OfferCard
-                metrics={metrics}
-                systemPriceGbp={plan.priceGbp}
                 onContactExpert={handleContactExpert}
                 submitted={contactSubmitted}
                 onBackToPlan={handleBackToPlan}

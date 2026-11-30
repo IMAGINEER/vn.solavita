@@ -3,13 +3,12 @@
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import type { PlanRoi } from '../_lib/calc'
-import { formatNGN, formatKwh } from '../_lib/format'
+import { formatKwh } from '../_lib/format'
 
 interface SavingsSectionProps {
   metrics: PlanRoi
   /** Region from the consultation - surfaced in the breakdown so the
-   *  customer can see their specific yield was applied, not the
-   *  national-average fallback. */
+   *  customer can see which yield was applied. */
   region?: string
 }
 
@@ -17,46 +16,51 @@ interface MetricRow {
   label: string
   value: string
   sub: string
-  /** When true, value renders in emerald to highlight a saving. */
+  /** When true, value renders in emerald to highlight the headline number. */
   highlight?: boolean
 }
 
 /**
- * Six-card savings grid + the "View detailed ROI breakdown" disclosure.
- * Mirrors the ROI Calculator result-card primitive for visual consistency.
+ * Output grid + the "Giả định chính" disclosure.
  *
- * Layout: 3 cols on lg (2x3), 2 cols on sm, 1 col on mobile.
+ * Site Việt Nam chưa công bố giá bán, nên phần này chỉ trình bày các chỉ
+ * số **không có đơn vị tiền**: sản lượng năm đầu, điện tự tiêu thụ và
+ * điện phát lên lưới. Mọi con số tiền (đầu tư, tiết kiệm, hoàn vốn) đều
+ * được báo giá theo cấu hình sau khảo sát.
+ *
+ * Layout: 3 cols on lg, 2 cols on sm, 1 col on mobile.
  */
 export default function SavingsSection({ metrics, region }: SavingsSectionProps) {
   const [detailedOpen, setDetailedOpen] = useState(false)
 
+  const selfConsumptionPct =
+    metrics.annualGenerationKwh > 0
+      ? Math.round((metrics.annualSelfConsumedKwh / metrics.annualGenerationKwh) * 100)
+      : 0
+
   const rows: MetricRow[] = [
     {
-      label: 'Tiết kiệm ròng hằng năm',
-      value: formatNGN(metrics.annualNetSavingNgn),
-      sub: 'Chi phí năng lượng tiết kiệm được · chế độ lý tưởng (không tính chi phí vận hành)',
+      label: 'Sản lượng điện năm đầu',
+      value: formatKwh(metrics.annualGenerationKwh),
+      sub: 'Ước tính từ công suất lắp đặt và sản lượng vùng',
       highlight: true,
     },
     {
-      label: 'Thời gian hoàn vốn ước tính',
-      value:
-        metrics.paybackYears === Infinity
-          ? '-'
-          : `${metrics.paybackYears.toFixed(1)} năm`,
-      sub: 'Số năm để hoàn vốn',
+      label: 'Điện tự tiêu thụ',
+      value: formatKwh(metrics.annualSelfConsumedKwh),
+      sub: `${selfConsumptionPct}% sản lượng được dùng tại chỗ`,
     },
     {
-      label: 'Lợi ích 30 năm',
-      value: formatNGN(metrics.total30YearReturnNgn),
-      sub: 'Tiết kiệm ròng cả vòng đời (₦, sau suy giảm hiệu suất)',
-      highlight: metrics.total30YearReturnNgn > 0,
+      label: 'Điện phát lên lưới',
+      value: formatKwh(metrics.annualExportedKwh),
+      sub: 'Phần dư sau tự tiêu thụ · chưa tính thu nhập',
     },
   ]
 
   return (
     <section className="space-y-3">
       <h2 className="text-xl md:text-2xl font-cw-bold text-uk-navy">
-        Tiết kiệm ước tính của bạn
+        Hệ thống tạo ra bao nhiêu điện?
       </h2>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -79,17 +83,13 @@ export default function SavingsSection({ metrics, region }: SavingsSectionProps)
         ))}
       </div>
 
-      {/* Data-source disclosure. The yields and energy-cost assumptions
-          in this calculator are PROVISIONAL test values pending business
-          verification — they do NOT represent verified national averages.
-          Kept above the disclosure button so the customer sees the source
-          caveat in the natural reading flow. */}
+      {/* Data-source disclosure. Generation depends on the per-region
+          yield, which is still provisional for Viet Nam. */}
       <p className="mt-3 text-xs text-uk-slate/70 leading-relaxed">
         <strong className="font-cw-bold text-uk-slate">Giá trị tạm tính</strong>
         {' — '}
-        sản lượng điện theo khu vực, đơn giá điện hiện tại và hiệu suất hệ thống là các ước tính đang chờ xác nhận từ bộ phận kinh doanh. Sản lượng được điều chỉnh theo khu vực{region ? ` cho ${region}` : ' (mặc định Việt Nam)'}.
-        ROI được tính dựa trên ngân sách năng lượng bạn khai báo khi có, và giới hạn ở mức trần thận trọng theo phân khúc khi không có.
-        TBD — mô hình giá điện theo biểu giá EVN tại Việt Nam (chờ xác nhận)
+        sản lượng điện theo khu vực và hiệu suất hệ thống là các ước tính đang chờ xác nhận. Sản lượng được điều chỉnh theo khu vực{region ? ` cho ${region}` : ' (mặc định Việt Nam)'}.
+        TBD — sản lượng riêng theo vùng tại Việt Nam (chờ xác nhận)
       </p>
 
       <button
@@ -112,31 +112,27 @@ export default function SavingsSection({ metrics, region }: SavingsSectionProps)
           </strong>
           <div className="space-y-1 tabular-nums">
             <div className="flex justify-between">
-              <span>Sản lượng điện hằng năm</span>
-              <span>{formatKwh(metrics.annualGenerationKwh)}</span>
+              <span>Nhu cầu điện hằng năm của hộ</span>
+              <span>{formatKwh(metrics.appliedAnnualKwh)}</span>
             </div>
             <div className="flex justify-between">
-              <span>Tự tiêu thụ</span>
-              <span>{formatKwh(metrics.annualSelfConsumedKwh)}</span>
+              <span>Sản lượng vùng áp dụng</span>
+              <span>{metrics.appliedRegionYield.toLocaleString('vi-VN')} kWh/kWp/năm</span>
             </div>
             <div className="flex justify-between">
-              <span>Phát lên lưới</span>
-              <span>{formatKwh(metrics.annualExportedKwh)}</span>
+              <span>Tỷ lệ tự tiêu thụ</span>
+              <span>{selfConsumptionPct}%</span>
             </div>
             <div className="flex justify-between border-t border-uk-line pt-2 mt-2 font-cw-bold text-uk-navy">
-              <span>Tích lũy 30 năm</span>
-              <span>{formatNGN(metrics.total30YearSavingNgn)}</span>
+              <span>Sản lượng năm đầu</span>
+              <span>{formatKwh(metrics.annualGenerationKwh)}</span>
             </div>
           </div>
           <p className="mt-3 text-xs text-uk-slate/80">
-            Số liệu 30 năm áp dụng đường cong suy giảm của tấm pin (năm 1 = 100%,
-            năm 10 ≈ 95,7%, năm 30 = 85%) theo biểu giá điện lưới tại Việt Nam
-            (₦/kWh, đang chờ xác nhận). Chi phí năng lượng hiện tại dựa trên các
-            hằng số tạm tính; hiệu suất thực tế thay đổi tùy theo hệ thống và
-            phụ tải. Độ nhạy của ROI với thay đổi hiệu suất ±20 % gần như tỷ lệ
-            thuận — cộng hoặc trừ cùng tỷ lệ đó vào phần chi phí năng lượng được
-            thay thế để ước tính khoảng dao động.
-            TBD — mô hình giá điện theo biểu giá EVN tại Việt Nam (chờ xác nhận)
+            Sản lượng 30 năm áp dụng đường cong suy giảm của tấm pin (năm 1 =
+            100%, năm 10 ≈ 95,7%, năm 30 = 85%). Chi phí đầu tư, mức tiết kiệm
+            và thời gian hoàn vốn được báo theo cấu hình sau khảo sát.
+            TBD — giá bán và biểu giá EVN tại Việt Nam (chờ xác nhận)
           </p>
         </div>
       )}

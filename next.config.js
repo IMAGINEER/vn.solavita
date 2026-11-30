@@ -6,6 +6,32 @@ const nextConfig = {
     unoptimized: true,
   },
 
+  // Baseline privacy/security headers. No CSP yet: the site loads
+  // inline theme/GA bootstrap scripts and a third-party gtag bundle,
+  // so a CSP needs nonces before it can be enabled without breakage.
+  // `Referrer-Policy` also keeps `/my-plan?id=<token>` out of referrer
+  // headers on outbound links.
+  async headers() {
+    return [
+      {
+        source: '/(.*)',
+        headers: [
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=()',
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=31536000; includeSubDomains',
+          },
+        ],
+      },
+    ]
+  },
+
   // The /products aggregate page was removed — the nav links straight
   // to each product detail page. Old bookmarks, inbound links and the
   // previously-published sitemap entry still hit /products, so send

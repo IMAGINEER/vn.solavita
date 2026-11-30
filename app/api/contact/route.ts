@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/emails/send'
 import { contactConfirmationEmail } from '@/lib/emails/contact-confirmation'
 import { contactNotificationEmail } from '@/lib/emails/contact-notification'
+import { PRIVACY_POLICY_VERSION } from '@/lib/privacy'
+import { clientIp, rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -23,6 +25,17 @@ const REQUIRED_FIELDS = [
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 export async function POST(req: Request) {
+  const limited = rateLimit(`contact:${clientIp(req)}`, 8)
+  if (!limited.ok) {
+    return NextResponse.json(
+      { success: false, message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limited.retryAfter) },
+      },
+    )
+  }
+
   // ── 1. Parse body ───────────────────────────────────────────────
   let body: Record<string, unknown>
   try {
@@ -73,15 +86,42 @@ export async function POST(req: Request) {
     subject: String(body.subject),
     message: String(body.message),
     consent: true,
+    consent_at: new Date().toISOString(),
+    consent_version: PRIVACY_POLICY_VERSION,
     updated_at: new Date().toISOString(),
   }
 
   // ── 4. INSERT ───────────────────────────────────────────────────
-  const { data, error } = await supabase
+  let insert = await supabase
     .from('vn_contact_leads')
     .insert(row)
     .select('id')
     .single()
+
+  // Transitional fallback for deployments that have not applied
+  // 20261130000000_vn_consent_evidence.sql: keep the existing `consent`
+  // boolean, drop only the new evidence columns.
+  if (
+    insert.error &&
+    (insert.error.code === '42703' ||
+      /column .* does not exist|schema cache/i.test(insert.error.message))
+  ) {
+    const {
+      consent_at: _consentAt,
+      consent_version: _consentVersion,
+      ...legacyRow
+    } = row
+    console.warn(
+      '[/api/contact] consent evidence columns missing — retrying without them. Apply supabase/migrations/20261130000000_vn_consent_evidence.sql',
+    )
+    insert = await supabase
+      .from('vn_contact_leads')
+      .insert(legacyRow)
+      .select('id')
+      .single()
+  }
+
+  const { data, error } = insert
 
   if (error || !data) {
     console.error('[/api/contact] insert error:', error)

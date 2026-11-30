@@ -45,7 +45,7 @@ export default function PrivacyPage() {
             transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
             className="text-sm text-[#4A5568] mb-4"
           >
-            Solavita · Cập nhật lần cuối: 12 tháng 11 năm 2026
+            Solavita · Cập nhật lần cuối: 30 tháng 11 năm 2026
           </motion.p>
 
           <motion.div
@@ -114,12 +114,25 @@ export default function PrivacyPage() {
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
                 Chúng tôi sẽ không sử dụng thông tin cá nhân cho mục đích không liên quan nếu việc đó không phù hợp với pháp luật hiện hành hoặc với thông tin đã cung cấp cho Bạn.
               </p>
+              <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
+                Hiện tại, thông tin từ biểu mẫu tư vấn và biểu mẫu hợp tác chỉ
+                được dùng để phản hồi chính yêu cầu đó. Chúng tôi không gửi
+                email tiếp thị, tin nhắn Zalo/SMS quảng cáo hoặc đưa thông tin
+                vào đối tượng quảng cáo. Nếu sau này có hoạt động tiếp thị,
+                chúng tôi sẽ xin sự đồng ý riêng và cung cấp cách từ chối.
+              </p>
             </div>
 
             <div>
               <h2 className="text-lg font-cw-bold text-[#0A1628] mt-8 mb-3">4 Cơ sở pháp lý cho việc xử lý dữ liệu</h2>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
                 Trong trường hợp pháp luật hiện hành yêu cầu có cơ sở pháp lý cho việc xử lý dữ liệu, chúng tôi sẽ dựa trên cơ sở phù hợp với hoạt động liên quan. Tùy theo hoàn cảnh, cơ sở đó có thể bao gồm sự đồng ý của Bạn, các bước thực hiện theo yêu cầu của Bạn trước khi giao kết hợp đồng, việc tuân thủ nghĩa vụ pháp lý hoặc một cơ sở hợp pháp khác được pháp luật hiện hành cho phép.
+              </p>
+              <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
+                Đối với biểu mẫu tư vấn và biểu mẫu hợp tác, cơ sở chính là sự
+                đồng ý của Bạn tại thời điểm gửi. Đối với việc chuẩn bị báo giá
+                hoặc trao đổi theo yêu cầu của Bạn, chúng tôi có thể dựa trên
+                các bước thực hiện trước khi giao kết hợp đồng.
               </p>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
                 Khi cần có sự đồng ý, Bạn có thể rút lại sự đồng ý thông qua cơ chế liên quan hoặc bằng cách liên hệ với chúng tôi. Việc rút lại sự đồng ý không ảnh hưởng đến hoạt động xử lý dữ liệu đã được thực hiện hợp pháp trước thời điểm rút lại.
@@ -138,20 +151,79 @@ export default function PrivacyPage() {
                 Chúng tôi cũng có thể tiết lộ thông tin khi pháp luật yêu cầu, để bảo vệ quyền lợi hợp pháp hoặc liên quan đến việc tổ chức lại hoạt động kinh doanh, tuân theo các yêu cầu pháp lý hiện hành.
               </p>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Các bên nhận thông tin cụ thể phụ thuộc vào dịch vụ thực tế mà chúng tôi sử dụng, bao gồm các nhà cung cấp dịch vụ lưu trữ trang web, gửi biểu mẫu, phân tích, nhắn tin và quản lý quan hệ khách hàng. Các nhà cung cấp này chỉ được xử lý thông tin cá nhân theo hướng dẫn của chúng tôi, trong phạm vi cần thiết để cung cấp dịch vụ và phải tuân thủ nghĩa vụ bảo mật, bảo vệ dữ liệu cá nhân theo hợp đồng và pháp luật hiện hành. Danh sách nhà cung cấp cụ thể được rà soát định kỳ và cập nhật khi có thay đổi.
+                Các bên nhận thông tin cụ thể gồm:
+              </p>
+              <ul className="list-disc pl-6 text-sm text-[#4A5568] leading-relaxed mb-3 space-y-1">
+                <li>
+                  <strong className="text-[#0A1628]">Solavita GmbH</strong> —
+                  công ty trong cùng tập đoàn, hỗ trợ vận hành và quản trị hệ
+                  thống; xử lý dữ liệu với vai trò bên xử lý theo hướng dẫn của{' '}
+                  {SITE_LEGAL_NAME}.
+                </li>
+                <li>
+                  <strong className="text-[#0A1628]">Netlify, Inc.</strong> —
+                  lưu trữ và vận hành trang web.
+                </li>
+                <li>
+                  <strong className="text-[#0A1628]">Supabase</strong> — cơ sở
+                  dữ liệu và lưu trữ tệp.
+                </li>
+                <li>
+                  <strong className="text-[#0A1628]">Resend</strong> — gửi
+                  email xác nhận và thông báo nội bộ.
+                </li>
+                <li>
+                  <strong className="text-[#0A1628]">Google</strong> — Google
+                  Analytics 4, chỉ tải sau khi Bạn đồng ý với cookie phân tích.
+                </li>
+              </ul>
+              <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
+                Hiện tại chúng tôi không sử dụng Meta Pixel hoặc Meta
+                Conversions API. Nếu bật trong tương lai, chúng tôi sẽ cập nhật
+                chính sách này và xin sự đồng ý tiếp thị riêng trước khi gửi
+                dữ liệu đến Meta.
+              </p>
+              <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
+                Các nhà cung cấp này chỉ được xử lý thông tin cá nhân theo
+                hướng dẫn của chúng tôi, trong phạm vi cần thiết để cung cấp
+                dịch vụ và phải tuân thủ nghĩa vụ bảo mật, bảo vệ dữ liệu cá
+                nhân theo hợp đồng và pháp luật hiện hành.
               </p>
             </div>
 
             <div>
               <h2 className="text-lg font-cw-bold text-[#0A1628] mt-8 mb-3">6 Chuyển dữ liệu quốc tế</h2>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Một số nhà cung cấp dịch vụ có thể xử lý hoặc lưu trữ thông tin bên ngoài Việt Nam, Hồng Kông hoặc quốc gia nơi Bạn cư trú.
+                Một số nhà cung cấp dịch vụ xử lý hoặc lưu trữ thông tin bên
+                ngoài Việt Nam. Cụ thể:
               </p>
+              <ul className="list-disc pl-6 text-sm text-[#4A5568] leading-relaxed mb-3 space-y-1">
+                <li>
+                  Supabase: cơ sở dữ liệu của trang đặt tại khu vực
+                  <strong className="text-[#0A1628]"> Frankfurt (EU)</strong>.
+                </li>
+                <li>
+                  Netlify và Resend: xử lý tại
+                  <strong className="text-[#0A1628]"> Hoa Kỳ</strong> và các
+                  trung tâm dữ liệu của họ.
+                </li>
+                <li>
+                  Google Analytics 4: xử lý tại
+                  <strong className="text-[#0A1628]"> Hoa Kỳ</strong>, chỉ khi
+                  Bạn đồng ý với cookie phân tích.
+                </li>
+                <li>
+                  Solavita GmbH: quản trị hệ thống trong cùng tập đoàn, có thể
+                  truy cập dữ liệu từ ngoài Việt Nam khi cần hỗ trợ vận hành.
+                </li>
+              </ul>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Khi thông tin cá nhân được chuyển ra nước ngoài, chúng tôi sẽ thực hiện các bước mà pháp luật hiện hành về bảo vệ dữ liệu yêu cầu, bao gồm mọi biện pháp bảo đảm hoặc đánh giá cần thiết.
-              </p>
-              <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Trước khi chuyển dữ liệu cá nhân ra nước ngoài, chúng tôi thực hiện các nghĩa vụ theo pháp luật hiện hành về bảo vệ dữ liệu cá nhân, bao gồm lập hồ sơ đánh giá tác động chuyển dữ liệu cá nhân ra nước ngoài, cung cấp hồ sơ cho cơ quan có thẩm quyền khi được yêu cầu và áp dụng các biện pháp bảo vệ phù hợp. Dữ liệu có thể được lưu trữ và xử lý tại Việt Nam hoặc tại quốc gia, vùng lãnh thổ nơi nhà cung cấp dịch vụ hoặc đơn vị trực thuộc của chúng tôi đặt máy chủ; trong mọi trường hợp, thông tin được bảo vệ theo Chính sách này và pháp luật hiện hành.
+                Trước khi chuyển dữ liệu cá nhân ra nước ngoài, chúng tôi thực
+                hiện các nghĩa vụ theo pháp luật hiện hành về bảo vệ dữ liệu cá
+                nhân, bao gồm lập hồ sơ đánh giá tác động chuyển dữ liệu cá
+                nhân ra nước ngoài, cung cấp hồ sơ cho cơ quan có thẩm quyền khi
+                được yêu cầu và áp dụng các biện pháp bảo vệ phù hợp. Thông tin
+                được bảo vệ theo Chính sách này và pháp luật hiện hành.
               </p>
             </div>
 
@@ -164,7 +236,38 @@ export default function PrivacyPage() {
                 Thời hạn lưu trữ phụ thuộc vào loại thông tin, mục đích xử lý và yêu cầu pháp lý hiện hành. Chúng tôi sẽ xóa hoặc ẩn danh hóa thông tin khi không còn cần thiết, trong phạm vi phù hợp và khả thi về mặt kỹ thuật.
               </p>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Thông tin cá nhân được lưu giữ theo các tiêu chí sau: thông tin liên hệ và yêu cầu tư vấn được lưu giữ trong thời gian cần thiết để xử lý yêu cầu, thực hiện hợp đồng hoặc giải quyết tranh chấp; dữ liệu phân tích và nhật ký máy chủ được lưu giữ trong thời gian cần thiết cho mục đích vận hành, bảo mật và cải thiện trang web; sau khi hết thời hạn nêu trên hoặc khi pháp luật yêu cầu, thông tin sẽ được xóa hoặc ẩn danh hóa. Thời hạn cụ thể được xác định theo tính chất dữ liệu, mục đích xử lý và yêu cầu của pháp luật hiện hành.
+                Thời hạn lưu giữ hiện áp dụng:
+              </p>
+              <ul className="list-disc pl-6 text-sm text-[#4A5568] leading-relaxed mb-3 space-y-1">
+                <li>
+                  Yêu cầu tư vấn, liên hệ và đăng ký hợp tác:
+                  <strong className="text-[#0A1628]"> 24 tháng</strong> kể từ
+                  lần tương tác cuối cùng, sau đó xóa hoặc ẩn danh hóa.
+                </li>
+                <li>
+                  Khách hàng đã ký hợp đồng, đang thi công hoặc trong thời gian
+                  bảo hành: lưu theo thời hạn hợp đồng và nghĩa vụ kế toán, pháp
+                  lý.
+                </li>
+                <li>
+                  Nhật ký gửi email:
+                  <strong className="text-[#0A1628]"> 12 tháng</strong>.
+                </li>
+                <li>
+                  Dữ liệu Google Analytics 4:
+                  <strong className="text-[#0A1628]"> 14 tháng</strong> (cấu
+                  hình trong GA4).
+                </li>
+                <li>
+                  Nhật ký máy chủ của nhà cung cấp hạ tầng: theo cấu hình của
+                  nhà cung cấp, thường từ 30 ngày đến 13 tháng.
+                </li>
+              </ul>
+              <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
+                Bằng chứng đồng ý được lưu cùng thời điểm và phiên bản chính
+                sách áp dụng. Sau khi hết thời hạn hoặc khi có yêu cầu hợp lệ,
+                thông tin sẽ được xóa hoặc ẩn danh hóa, trừ trường hợp pháp luật
+                yêu cầu lưu giữ lâu hơn.
               </p>
             </div>
 
@@ -193,14 +296,23 @@ export default function PrivacyPage() {
                 <li>Khiếu nại với cơ quan có thẩm quyền về bảo vệ dữ liệu cá nhân.</li>
               </ul>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Để gửi yêu cầu, vui lòng liên hệ với chúng tôi theo thông tin dưới đây. Chúng tôi có thể cần xác minh danh tính của Bạn trước khi phản hồi.
+                Để gửi yêu cầu, vui lòng liên hệ với chúng tôi theo thông tin
+                dưới đây. Chúng tôi có thể cần xác minh danh tính của Bạn trước
+                khi phản hồi. Mục tiêu nội bộ của chúng tôi là xác nhận đã nhận
+                yêu cầu trong vòng 72 giờ và hoàn tất trong vòng 15 ngày làm
+                việc, trừ khi pháp luật quy định thời hạn khác hoặc yêu cầu phức
+                tạp cần thêm thời gian.
               </p>
             </div>
 
             <div>
               <h2 className="text-lg font-cw-bold text-[#0A1628] mt-8 mb-3">10 Trẻ em</h2>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Trang web này dành cho các yêu cầu tư vấn dân dụng và thương mại thông thường, không được thiết kế để thu thập trực tiếp thông tin cá nhân của trẻ em. Nếu Bạn cho rằng một trẻ em đã cung cấp thông tin cá nhân không đúng cách, vui lòng liên hệ với chúng tôi để chúng tôi đánh giá và xử lý vấn đề.
+                Trang web này dành cho các yêu cầu tư vấn dân dụng và thương mại
+                thông thường, không được thiết kế để thu thập trực tiếp thông
+                tin cá nhân của trẻ em dưới 16 tuổi. Nếu Bạn cho rằng một trẻ em
+                đã cung cấp thông tin cá nhân không đúng cách, vui lòng liên hệ
+                với chúng tôi để chúng tôi đánh giá, xóa và xử lý vấn đề.
               </p>
             </div>
 
@@ -226,18 +338,23 @@ export default function PrivacyPage() {
               <ul className="list-none pl-0 text-sm text-[#4A5568] leading-relaxed mb-3 space-y-1">
                 <li><strong className="text-[#0A1628]">Bên kiểm soát dữ liệu cá nhân / đơn vị vận hành trang web:</strong> {SITE_LEGAL_NAME} (công ty được thành lập tại Việt Nam)</li>
                 <li><strong className="text-[#0A1628]">Mã số doanh nghiệp:</strong> {SITE_COMPANY_NUMBER}</li>
-                <li><strong className="text-[#0A1628]">Liên hệ về quyền riêng tư:</strong> Johny Zhang</li>
-                <li><strong className="text-[#0A1628]">Email:</strong> <a href="mailto:vn@solavita.com" className="text-[#0F766E] hover:underline">vn@solavita.com</a></li>
+                <li><strong className="text-[#0A1628]">Đầu mối bảo vệ dữ liệu cá nhân:</strong> Bộ phận pháp chế</li>
+                <li><strong className="text-[#0A1628]">Email:</strong> <a href="mailto:legal@solavita.com" className="text-[#0F766E] hover:underline">legal@solavita.com</a></li>
                 <li><strong className="text-[#0A1628]">Địa chỉ:</strong> {SITE_REGISTERED_OFFICE}</li>
               </ul>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Mọi câu hỏi, yêu cầu thực hiện quyền hoặc khiếu nại liên quan đến bảo vệ dữ liệu cá nhân xin gửi đến đầu mối liên hệ nêu trên. Chúng tôi sẽ tiếp nhận, xác minh và phản hồi trong thời hạn pháp luật quy định.
+                Mọi câu hỏi, yêu cầu thực hiện quyền hoặc khiếu nại liên quan
+                đến bảo vệ dữ liệu cá nhân xin gửi đến đầu mối liên hệ nêu
+                trên. Chúng tôi sẽ tiếp nhận, xác minh và phản hồi trong thời
+                hạn pháp luật quy định. Nếu Bạn không hài lòng với cách chúng
+                tôi xử lý, Bạn có quyền khiếu nại đến cơ quan có thẩm quyền về
+                bảo vệ dữ liệu cá nhân tại Việt Nam.
               </p>
             </div>
 
             <div className="pt-6 mt-8 border-t border-[rgba(10,22,40,0.1)]">
               <p className="text-xs text-[#9CA3AF]">
-                Cập nhật lần cuối: 12 tháng 11 năm 2026 · Solavita
+                Cập nhật lần cuối: 30 tháng 11 năm 2026 · Solavita
               </p>
             </div>
           </motion.div>

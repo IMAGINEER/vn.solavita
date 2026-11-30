@@ -57,3 +57,8 @@ public/videos/*.mp4
 !public/videos/*-web.mp4
 
 public/videos/*.mp4
+
+# Vendor DPAs, signed terms and compliance evidence. Counterparty terms
+# and any countersigned names must never land in the public repo; the
+# document store keeps the authoritative copy.
+/legal/

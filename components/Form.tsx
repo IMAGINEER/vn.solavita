@@ -545,7 +545,6 @@ const Form: React.FC<{
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errors, setErrors] = useState<{ [key: string]: string }>({});
   const [submitError, setSubmitError] = useState('');
-  const [alreadyRegistered, setAlreadyRegistered] = useState(false);
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -608,6 +607,10 @@ const Form: React.FC<{
         if (formData.phone && !validatePhone(formData.phone)) {
           newErrors.phone = 'Vui lòng nhập số điện thoại hợp lệ.'
         }
+        if (!formData.consent) {
+          newErrors.consent =
+            'Vui lòng đồng ý để Solavita xử lý thông tin của bạn cho yêu cầu tư vấn này.'
+        }
         break;
     }
 
@@ -641,11 +644,15 @@ const Form: React.FC<{
       lastName: '',
       email: '',
       phone: '',
+      // Consent must be an active opt-in, so it is never inherited from
+      // `initialData` — see the lazy initialiser below.
+      consent: false,
     };
-    return initialData ? { ...defaults, ...initialData } : defaults;
+    const merged = initialData ? { ...defaults, ...initialData } : defaults
+    return { ...merged, consent: false }
   });
 
-  const updateField = (field: keyof FormData, value: string | string[]) => {
+  const updateField = (field: keyof FormData, value: string | string[] | boolean) => {
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
@@ -669,7 +676,8 @@ const Form: React.FC<{
           !!formData.salutation &&
           !!formData.firstName &&
           !!formData.lastName &&
-          !!formData.email
+          !!formData.email &&
+          formData.consent === true
         );
       default: return false
     }
@@ -687,6 +695,20 @@ const Form: React.FC<{
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitError('');
+
+    // Final consent gate. The review step does not run validateStep(),
+    // so a state change between Step 5 and Submit must still be caught.
+    // The /my-plan edit flow (submitPayload supplied) sends no PII and
+    // is exempt.
+    if (!submitPayload && formData.consent !== true) {
+      setErrors((prev) => ({
+        ...prev,
+        consent:
+          'Vui lòng đồng ý để Solavita xử lý thông tin của bạn cho yêu cầu tư vấn này.',
+      }))
+      return;
+    }
+
     setIsSubmitting(true);
 
     // Default payload = full FormData (used by the homepage flow's
@@ -713,6 +735,8 @@ const Form: React.FC<{
           lastName: formData.lastName,
           email: formData.email,
           phone: formData.phone,
+          // Explicit opt-in, re-checked server-side.
+          consent: formData.consent === true,
           // Optional context tag seeded by the caller (e.g. the C&I
           // energy profile from /solutions/business-solar). Stored in
           // the lead's `business_profile` column so sales sees what
@@ -732,7 +756,6 @@ const Form: React.FC<{
 
       if (data.success) {
         setIsSubmitted(true);
-        if (data.alreadyRegistered) setAlreadyRegistered(true);
         // Notify host (e.g. /my-plan page reloads to refetch the row).
         onSubmitSuccess?.();
         // Success screen renders inline. The "Close" button on the success
@@ -832,13 +855,7 @@ const Form: React.FC<{
                   <p className="text-gray-500 mb-8 max-w-sm">
                     Chúng tôi sẽ liên hệ trong vòng một ngày làm việc với đề xuất giải pháp điện mặt trời dành riêng cho bạn.
                   </p>
-                  {alreadyRegistered && (
-                    <div className="mb-6 max-w-sm rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-                      Địa chỉ email này đã đăng ký trước đó. Thông tin của bạn đã được
-                      cập nhật. Nếu chưa nhận được phản hồi, vui lòng liên hệ bộ phận chăm sóc khách hàng.
-                    </div>
-                  )}
-                  <button
+                                    <button
                     onClick={handleBackToHome}
                     className="px-6 py-3 rounded-xl bg-[#0F766E] text-white font-semibold hover:bg-[#0B5C56] transition-colors"
                   >
@@ -1141,12 +1158,39 @@ const Form: React.FC<{
                         {errors.phone && <p className="text-red-500 text-xs mt-1">{errors.phone}</p>}
                       </div>
 
-                      {/* Privacy */}
-                      <p className="text-xs text-gray-400 leading-relaxed">
-                        Khi gửi thông tin, bạn đồng ý với{' '}
-                        <a href="/privacy/" className="text-[#0F766E] underline">Chính sách bảo mật</a>.
-                        Dữ liệu của bạn chỉ được dùng để chuẩn bị báo giá.
-                      </p>
+                      {/* Privacy consent — explicit opt-in, required by
+                         the server. Never pre-checked and never inherited
+                         from a prefill. */}
+                      <div>
+                        <label className="flex items-start gap-3 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={formData.consent === true}
+                            onChange={(e) => {
+                              updateField('consent', e.target.checked)
+                              if (errors.consent) {
+                                setErrors((prev) => {
+                                  const next = { ...prev }
+                                  delete next.consent
+                                  return next
+                                })
+                              }
+                            }}
+                            className="mt-0.5 w-4 h-4 shrink-0 rounded border-gray-300 text-[#0F766E] focus:ring-[#0F766E]"
+                          />
+                          <span className="text-xs text-gray-500 leading-relaxed">
+                            Tôi đồng ý để Solavita xử lý thông tin cá nhân của tôi
+                            nhằm phản hồi yêu cầu tư vấn này, theo{' '}
+                            <a href="/privacy/" className="text-[#0F766E] underline">
+                              Chính sách bảo mật
+                            </a>
+                            . Thông tin không được dùng cho mục đích tiếp thị.
+                          </span>
+                        </label>
+                        {errors.consent && (
+                          <p className="text-red-500 text-xs mt-1">{errors.consent}</p>
+                        )}
+                      </div>
 
                       {submitError && (
                         <p className="text-red-500 text-sm text-center">{submitError}</p>

@@ -37,6 +37,9 @@
 
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
+
+/** Never cache a response addressed by a private plan token. */
+export const dynamic = 'force-dynamic'
 import {
   toConsultationInput,
   toHomeDetails,
@@ -130,11 +133,14 @@ export async function GET(
     console.error('[/api/my-plan] open tracking threw:', trackErr)
   }
 
-  return NextResponse.json({
-    found: true,
-    consultation: toConsultationInput(row),
-    address: toHomeDetails(row),
-    prefill: toFormPrefill(row),
-    token,
-  })
+  return NextResponse.json(
+    {
+      found: true,
+      consultation: toConsultationInput(row),
+      address: toHomeDetails(row),
+      prefill: toFormPrefill(row),
+      token,
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  )
 }

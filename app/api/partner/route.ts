@@ -3,6 +3,8 @@ import { supabase } from '@/lib/supabase'
 import { sendEmail } from '@/lib/emails/send'
 import { partnerConfirmationEmail } from '@/lib/emails/partner-confirmation'
 import { partnerNotificationEmail } from '@/lib/emails/partner-notification'
+import { PRIVACY_POLICY_VERSION } from '@/lib/privacy'
+import { clientIp, rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -49,6 +51,17 @@ const TRACKING_CODE_RE = /[^A-Za-z0-9_-]/g
 const EVENT_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
 
 export async function POST(req: Request) {
+  const limited = rateLimit(`partner:${clientIp(req)}`, 8)
+  if (!limited.ok) {
+    return NextResponse.json(
+      { success: false, message: 'Quá nhiều yêu cầu. Vui lòng thử lại sau.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limited.retryAfter) },
+      },
+    )
+  }
+
   // ── 1. Parse body ───────────────────────────────────────────────
   let body: Record<string, unknown>
   try {
@@ -84,6 +97,14 @@ export async function POST(req: Request) {
   if (!VALID_TRACKS.includes(partnerTrack as (typeof VALID_TRACKS)[number])) {
     return NextResponse.json(
       { success: false, message: 'Invalid partner track' },
+      { status: 400 },
+    )
+  }
+
+  // Explicit privacy consent is mandatory (Law 91/2025/QH15).
+  if (body.consent !== true) {
+    return NextResponse.json(
+      { success: false, message: 'Consent is required' },
       { status: 400 },
     )
   }
@@ -147,6 +168,9 @@ export async function POST(req: Request) {
     tracking_code: trackingCode,
     event_ids: eventIds,
     message,
+    consent: true,
+    consent_at: new Date().toISOString(),
+    consent_version: PRIVACY_POLICY_VERSION,
     updated_at: new Date().toISOString(),
   }
 
@@ -166,10 +190,21 @@ export async function POST(req: Request) {
     (insert.error.code === '42703' ||
       /column .* does not exist|schema cache/i.test(insert.error.message))
   ) {
-    const { tracking_code: _tc, event_ids: _ev, ...legacyRow } = row
+    // Transitional fallback for deployments missing either the tracking
+    // migration or the consent-evidence migration. The lead is still
+    // saved, but the missing evidence is logged loudly.
+    const {
+      tracking_code: _tc,
+      event_ids: _ev,
+      consent: _consent,
+      consent_at: _consentAt,
+      consent_version: _consentVersion,
+      ...legacyRow
+    } = row
     console.warn(
-      '[/api/partner] tracking columns missing — retrying without them. ' +
-        'Apply supabase/migrations/20261112000000_vn_partner_leads_tracking.sql',
+      '[/api/partner] optional columns missing — retrying without them. ' +
+        'Apply supabase/migrations/20261112000000_vn_partner_leads_tracking.sql ' +
+        'and supabase/migrations/20261130000000_vn_consent_evidence.sql',
     )
     insert = await supabase
       .from('vn_partner_leads')

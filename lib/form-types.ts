@@ -56,6 +56,14 @@ export interface FormData {
    * it's optional everywhere else.
    */
   interestedProduct?: string
+  /**
+   * Explicit privacy consent, required by the public consultation form
+   * (Law 91/2025/QH15). Optional on the type because the compressed
+   * /my-plan edit flow does not collect personal data and never renders
+   * the contact step. The server rejects any submission where this is
+   * not `true`.
+   */
+  consent?: boolean
 }
 
 /**

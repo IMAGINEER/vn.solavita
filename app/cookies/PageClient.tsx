@@ -4,6 +4,7 @@ import { motion } from 'motion/react'
 import Header from '@/components/Header'
 import Footer from '@/components/Footer'
 import Breadcrumb from '@/components/Breadcrumb'
+import { CookieSettingsButton } from '@/components/CookieConsent'
 import {
   SITE_LEGAL_NAME,
   SITE_COMPANY_NUMBER,
@@ -45,7 +46,7 @@ export default function CookiesPage() {
             transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
             className="text-sm text-[#4A5568] mb-4"
           >
-            Solavita · Cập nhật lần cuối: 12 tháng 11 năm 2026
+            Solavita · Cập nhật lần cuối: 30 tháng 11 năm 2026
           </motion.p>
 
           <motion.div
@@ -103,17 +104,78 @@ export default function CookiesPage() {
             <div>
               <h2 className="text-lg font-cw-bold text-[#0A1628] mt-8 mb-3">3 Cookie được sử dụng trên trang web này</h2>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Các cookie và công nghệ tương tự chính xác phụ thuộc vào các công cụ được bật trên trang web.
+                Danh sách dưới đây phản ánh cấu hình đang hoạt động tại thời
+                điểm cập nhật. Google Analytics 4 chỉ được tải sau khi Bạn
+                đồng ý với mục “Phân tích”; hiện trang chưa dùng cookie tiếp
+                thị hoặc Meta Pixel.
               </p>
+              <div className="overflow-x-auto mb-3">
+                <table className="w-full text-left text-xs border border-[rgba(10,22,40,0.1)] rounded-lg overflow-hidden">
+                  <thead className="bg-[#F1F5F9] text-[#0A1628]">
+                    <tr>
+                      <th className="px-3 py-2 font-cw-bold">Tên</th>
+                      <th className="px-3 py-2 font-cw-bold">Nhà cung cấp</th>
+                      <th className="px-3 py-2 font-cw-bold">Mục đích</th>
+                      <th className="px-3 py-2 font-cw-bold">Loại</th>
+                      <th className="px-3 py-2 font-cw-bold">Thời hạn</th>
+                      <th className="px-3 py-2 font-cw-bold">Bên thứ ba</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-[#4A5568]">
+                    <tr className="border-t border-[rgba(10,22,40,0.08)]">
+                      <td className="px-3 py-2 font-mono">_ga</td>
+                      <td className="px-3 py-2">Google Analytics 4</td>
+                      <td className="px-3 py-2">Phân biệt khách truy cập</td>
+                      <td className="px-3 py-2">Phân tích</td>
+                      <td className="px-3 py-2">2 năm</td>
+                      <td className="px-3 py-2">Có — Google (Hoa Kỳ)</td>
+                    </tr>
+                    <tr className="border-t border-[rgba(10,22,40,0.08)]">
+                      <td className="px-3 py-2 font-mono">_ga_&lt;ID&gt;</td>
+                      <td className="px-3 py-2">Google Analytics 4</td>
+                      <td className="px-3 py-2">Duy trì trạng thái phiên</td>
+                      <td className="px-3 py-2">Phân tích</td>
+                      <td className="px-3 py-2">2 năm</td>
+                      <td className="px-3 py-2">Có — Google (Hoa Kỳ)</td>
+                    </tr>
+                    <tr className="border-t border-[rgba(10,22,40,0.08)]">
+                      <td className="px-3 py-2 font-mono">cookie_consent</td>
+                      <td className="px-3 py-2">Solavita</td>
+                      <td className="px-3 py-2">Ghi nhớ lựa chọn cookie</td>
+                      <td className="px-3 py-2">Cần thiết</td>
+                      <td className="px-3 py-2">Đến khi xóa</td>
+                      <td className="px-3 py-2">Không</td>
+                    </tr>
+                    <tr className="border-t border-[rgba(10,22,40,0.08)]">
+                      <td className="px-3 py-2 font-mono">theme</td>
+                      <td className="px-3 py-2">Solavita</td>
+                      <td className="px-3 py-2">Ghi nhớ giao diện sáng/tối</td>
+                      <td className="px-3 py-2">Cần thiết</td>
+                      <td className="px-3 py-2">Đến khi xóa</td>
+                      <td className="px-3 py-2">Không</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Danh mục cookie và công nghệ tương tự cụ thể — bao gồm tên, nhà cung cấp, mục đích, phân loại, thời hạn và việc có truyền dữ liệu đến bên thứ ba hay không — phụ thuộc vào cấu hình thực tế của trang web tại từng thời điểm. Chúng tôi rà soát danh mục này định kỳ và cập nhật khi cấu hình thay đổi. Bạn có thể liên hệ với chúng tôi để biết thông tin chi tiết về các công nghệ đang hoạt động.
+                Khi bật Meta Pixel trong tương lai, chúng tôi sẽ bổ sung công
+                cụ đó vào bảng này và chỉ tải sau khi Bạn đồng ý với mục
+                “Tiếp thị”.
               </p>
             </div>
 
             <div>
               <h2 className="text-lg font-cw-bold text-[#0A1628] mt-8 mb-3">4 Quản lý tùy chọn của Bạn</h2>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
-                Khi có công cụ tùy chọn cookie hoặc công cụ đồng ý, Bạn có thể dùng công cụ đó để xem xét hoặc thay đổi lựa chọn của mình. Nếu trang web chưa có công cụ như vậy, Bạn có thể thay đổi lựa chọn qua cài đặt trình duyệt.
+                Bạn có thể mở lại bảng tùy chọn bất cứ lúc nào để bật, tắt
+                hoặc rút lại sự đồng ý — việc rút lại dễ như khi đưa ra.
+                Khi tắt “Phân tích”, cookie Google Analytics hiện có sẽ được
+                xóa và tập lệnh phân tích được gỡ khỏi trang.
+              </p>
+              <p className="mb-3">
+                <CookieSettingsButton className="inline-flex items-center px-4 py-2 rounded-full text-sm font-cw-bold text-white bg-uk-teal hover:bg-uk-teal-dark transition-colors">
+                  Mở cài đặt cookie
+                </CookieSettingsButton>
               </p>
               <p className="text-sm text-[#4A5568] leading-relaxed mb-3">
                 Bạn cũng có thể quản lý hoặc xóa cookie thông qua cài đặt trình duyệt. Việc chặn toàn bộ cookie có thể ảnh hưởng đến một số chức năng của trang web. Các điều khiển của trình duyệt không nhất thiết ngăn được mọi công nghệ tương tự hoạt động.
@@ -148,15 +210,15 @@ export default function CookiesPage() {
               <ul className="list-none pl-0 text-sm text-[#4A5568] leading-relaxed mb-3 space-y-1">
                 <li><strong className="text-[#0A1628]">Đơn vị vận hành trang web:</strong> {SITE_LEGAL_NAME} (công ty được thành lập tại Việt Nam)</li>
                 <li><strong className="text-[#0A1628]">Mã số doanh nghiệp:</strong> {SITE_COMPANY_NUMBER}</li>
-                <li><strong className="text-[#0A1628]">Liên hệ:</strong> Johny Zhang</li>
-                <li><strong className="text-[#0A1628]">Email:</strong> <a href="mailto:vn@solavita.com" className="text-[#0F766E] hover:underline">vn@solavita.com</a></li>
+                <li><strong className="text-[#0A1628]">Liên hệ:</strong> Bộ phận pháp chế</li>
+                <li><strong className="text-[#0A1628]">Email:</strong> <a href="mailto:legal@solavita.com" className="text-[#0F766E] hover:underline">legal@solavita.com</a></li>
                 <li><strong className="text-[#0A1628]">Địa chỉ:</strong> {SITE_REGISTERED_OFFICE}</li>
               </ul>
             </div>
 
             <div className="pt-6 mt-8 border-t border-[rgba(10,22,40,0.1)]">
               <p className="text-xs text-[#9CA3AF]">
-                Cập nhật lần cuối: 12 tháng 11 năm 2026 · Solavita
+                Cập nhật lần cuối: 30 tháng 11 năm 2026 · Solavita
               </p>
             </div>
           </motion.div>

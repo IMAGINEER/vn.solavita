@@ -1,13 +1,8 @@
 'use client'
 
 import ContactSuccessCard from './ContactSuccessCard'
-import type { PlanRoi } from '../_lib/calc'
-import { formatNGN, formatDateEnGB } from '../_lib/format'
 
 interface OfferCardProps {
-  metrics: PlanRoi
-  /** The plan's full price, used to display "System price". */
-  systemPriceGbp: number
   onContactExpert: () => void
   /** When true, the offer/CTA swap for an inline success card. */
   submitted?: boolean
@@ -16,21 +11,17 @@ interface OfferCardProps {
 }
 
 /**
- * 3-col offer summary + "Talk to an expert" CTA. Pricing pulls from the
- * current plan + ROI engine, so switching plans shifts every figure
- * without a page refresh.
+ * Quote request band + "Talk to an expert" CTA.
  *
- * "Your offer" is visually emphasised (highlighted background + larger
- * value) - that's the figure the customer will actually pay, so it sits
- * at the centre of attention.
+ * Giá không công bố trên site Việt Nam: mỗi hệ thống được báo giá riêng
+ * theo cấu hình thực tế sau khảo sát tại nhà, nên band này chỉ giải thích
+ * cách nhận báo giá và mở CTA — không có con số tiền nào.
  *
  * After `submitted` flips true, the entire body is replaced by
  * `<ContactSuccessCard />` - the container's background / border stay
  * so the section still looks like part of the layout.
  */
 export default function OfferCard({
-  metrics,
-  systemPriceGbp,
   onContactExpert,
   submitted,
   onBackToPlan,
@@ -41,34 +32,18 @@ export default function OfferCard({
         <ContactSuccessCard onBackToPlan={onBackToPlan} />
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 flex-1">
-            <div>
-              <div className="text-xs font-cw-regular text-uk-slate uppercase tracking-wider">
-                Giá hệ thống
-              </div>
-              <div className="mt-1 text-2xl md:text-3xl font-cw-bold text-uk-navy tabular-nums">
-                {formatNGN(systemPriceGbp)}
-              </div>
+          <div className="flex-1">
+            <div className="text-xs font-cw-bold text-uk-emerald uppercase tracking-wider">
+              Báo giá theo cấu hình
             </div>
-            {/* "Your offer" - emphasised. Highlighted background + larger
-                value + emerald accent so the customer's actual price is the
-                focal point of the row. */}
-            <div className="rounded-xl bg-white border border-uk-teal/40 px-4 py-3 -my-1 shadow-sm">
-              <div className="text-xs font-cw-bold text-uk-emerald uppercase tracking-wider">
-                Báo giá của bạn
-              </div>
-              <div className="mt-1 text-3xl md:text-4xl font-cw-bold text-uk-emerald tabular-nums">
-                {formatNGN(metrics.offerPriceGbp)}
-              </div>
+            <div className="mt-1 text-2xl md:text-3xl font-cw-bold text-uk-navy">
+              Giá được lập riêng cho ngôi nhà của bạn
             </div>
-            <div className="sm:col-span-2">
-              <div className="text-xs font-cw-regular text-uk-slate uppercase tracking-wider">
-                Báo giá có hiệu lực đến
-              </div>
-              <div className="mt-1 text-base md:text-lg font-cw-bold text-uk-navy">
-                {formatDateEnGB(metrics.offerValidUntil)}
-              </div>
-            </div>
+            <p className="mt-2 max-w-xl text-sm text-uk-slate leading-relaxed">
+              Khảo sát tại nhà xác nhận mái, tải trọng và vị trí lắp đặt, sau đó
+              đội ngũ gửi báo giá chi tiết cho đúng cấu hình cùng mức tiết kiệm
+              và thời gian hoàn vốn dự kiến.
+            </p>
           </div>
 
           <button
@@ -76,7 +51,7 @@ export default function OfferCard({
             onClick={onContactExpert}
             className="btn-gradient text-white px-8 py-4 rounded-full font-cw-bold text-base w-full lg:w-auto whitespace-nowrap"
           >
-            Liên hệ chuyên gia
+            Nhận báo giá
           </button>
         </>
       )}

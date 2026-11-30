@@ -5,10 +5,26 @@ import {
   verifyPassword,
 } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { clientIp, rateLimit } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
+  const limited = rateLimit(
+    `admin-login:${clientIp(request)}`,
+    10,
+    15 * 60 * 1000,
+  )
+  if (!limited.ok) {
+    return NextResponse.json(
+      { success: false, error: 'too_many_attempts' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limited.retryAfter) },
+      },
+    )
+  }
+
   let body: { username?: string; password?: string } = {}
   try {
     body = await request.json()

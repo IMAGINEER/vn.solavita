@@ -3,7 +3,7 @@
 import { ShieldCheck } from 'lucide-react'
 import ContactSuccessCard from './ContactSuccessCard'
 import type { Plan, PlanRoi } from '../_lib/calc'
-import { formatNGN, formatKw } from '../_lib/format'
+import { formatKwh, formatKw } from '../_lib/format'
 
 interface PlanSummaryAsideProps {
   plan: Plan
@@ -18,7 +18,11 @@ interface PlanSummaryAsideProps {
 
 /**
  * Sticky right-rail summary. Shows the active plan's name, fixed
- * configuration, headline ROI numbers, and the Talk-to-an-expert CTA.
+ * configuration, first-year generation, and the Talk-to-an-expert CTA.
+ *
+ * Giá bán / tiết kiệm / thời gian hoàn vốn không hiển thị trên site
+ * Việt Nam — mỗi hệ thống được báo giá theo cấu hình sau khảo sát, nên
+ * rail này chỉ tổng hợp phần cứng và sản lượng.
  *
  * After `submitted` flips true, the entire body becomes the success
  * card - the customer keeps the same visual anchor on the right rail
@@ -74,43 +78,28 @@ export default function PlanSummaryAside({
 
           <div className="border-t border-uk-line" />
 
-          {/* Investment */}
+          {/* First-year generation — the only performance figure we can
+              show without a price assumption. */}
           <div>
-            <div className="text-xs text-uk-slate">Chi phí đầu tư ước tính</div>
+            <div className="text-xs text-uk-slate">Sản lượng điện năm đầu</div>
             <div className="mt-1 text-2xl font-cw-bold text-uk-navy tabular-nums">
-              {formatNGN(plan.priceNgn)}
+              {formatKwh(metrics.annualGenerationKwh)}
             </div>
             <p className="mt-1 text-[10px] text-uk-slate font-cw-regular">
-              Giá tạm tính · Đang chờ xác nhận giá chính thức tại Việt Nam
+              Ước tính · sản lượng riêng theo vùng đang chờ xác nhận
             </p>
           </div>
 
           <div className="border-t border-uk-line" />
 
-          {/* Annual saving */}
+          {/* Investment / saving / payback are quote-only in Viet Nam. */}
           <div>
-            <div className="text-xs text-uk-slate">Tiết kiệm ước tính mỗi năm</div>
-            <div className="mt-1 text-2xl font-cw-bold text-uk-emerald tabular-nums">
-              {formatNGN(metrics.annualNetSavingNgn)}
-              <span className="ml-1 text-sm font-cw-regular text-uk-slate">/ năm</span>
+            <div className="text-xs text-uk-slate">Chi phí đầu tư & thời gian hoàn vốn</div>
+            <div className="mt-1 text-xl font-cw-bold text-uk-teal-dark">
+              Báo giá theo cấu hình
             </div>
             <p className="mt-1 text-[10px] text-uk-slate font-cw-regular">
-              Chi phí năng lượng tiết kiệm được · chế độ lý tưởng (không tính chi phí vận hành)
-            </p>
-          </div>
-
-          <div className="border-t border-uk-line" />
-
-          {/* Payback */}
-          <div>
-            <div className="text-xs text-uk-slate">Thời gian hoàn vốn ước tính</div>
-            <div className="mt-1 text-2xl font-cw-bold text-uk-navy tabular-nums">
-              {metrics.paybackYears === Infinity
-                ? '-'
-                : `${metrics.paybackYears.toFixed(1)} năm`}
-            </div>
-            <p className="mt-1 text-[10px] text-uk-slate font-cw-regular">
-              Giá trị tạm tính — đang chờ xác nhận từ bộ phận kinh doanh
+              Giá bán và mức tiết kiệm được xác nhận sau khảo sát tại nhà.
             </p>
           </div>
 
@@ -120,7 +109,7 @@ export default function PlanSummaryAside({
             onClick={onContactExpert}
             className="btn-gradient text-white px-6 py-3 rounded-full font-cw-bold text-sm mt-2"
           >
-            Liên hệ chuyên gia
+            Nhận báo giá
           </button>
           <p className="text-xs text-uk-slate text-center -mt-2">
             Đội ngũ của chúng tôi sẽ liên hệ để trao đổi về phương án của bạn.

@@ -23,6 +23,19 @@ import crypto from 'crypto'
  *                                Events tab in Events Manager
  */
 
+/**
+ * Master switch for the CRM → Meta Conversions API integration.
+ *
+ * Off by default. Meta CAPI is server-side advertising measurement: it
+ * sends hashed email/phone identifiers to Meta, which is a separate
+ * processing purpose and a cross-border transfer that must be disclosed
+ * in the privacy notice and covered by the transfer impact assessment
+ * before it is switched on. Flip META_CAPI_ENABLED=true only after that
+ * disclosure is published and the legal basis for each lead source is
+ * confirmed.
+ */
+export const META_CAPI_ENABLED = process.env.META_CAPI_ENABLED === 'true'
+
 export const META_API_VERSION = 'v27.0'
 export const META_DATASET_ID = '1349702563999812'
 export const META_GRAPH_URL = `https://graph.facebook.com/${META_API_VERSION}/${META_DATASET_ID}/events`
@@ -176,6 +189,16 @@ export async function sendLeadStatusEvent(
 ): Promise<MetaSendResult> {
   const event = buildLeadEvent(lead, status)
   const payload = buildPayload([event])
+
+  if (!META_CAPI_ENABLED) {
+    return {
+      ok: false,
+      skipped: true,
+      error:
+        'Meta CAPI đang tắt (META_CAPI_ENABLED != true) — chưa gửi dữ liệu sang Meta.',
+      payload,
+    }
+  }
 
   if (!event.user_data.em && !event.user_data.ph && !event.user_data.lead_id) {
     return {

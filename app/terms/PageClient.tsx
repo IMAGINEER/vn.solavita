@@ -45,7 +45,7 @@ export default function TermsPage() {
             transition={{ duration: 0.6, ease: 'easeOut', delay: 0.2 }}
             className="text-sm text-[#4A5568] mb-4"
           >
-            Solavita · Cập nhật lần cuối: 12 tháng 11 năm 2026
+            Solavita · Cập nhật lần cuối: 30 tháng 11 năm 2026
           </motion.p>
 
           <motion.div
@@ -209,15 +209,15 @@ export default function TermsPage() {
               <ul className="list-none pl-0 text-sm text-[#4A5568] leading-relaxed mb-3 space-y-1">
                 <li><strong className="text-[#0A1628]">Đơn vị vận hành trang web:</strong> {SITE_LEGAL_NAME}</li>
                 <li><strong className="text-[#0A1628]">Mã số doanh nghiệp:</strong> {SITE_COMPANY_NUMBER}</li>
-                <li><strong className="text-[#0A1628]">Liên hệ:</strong> Johny Zhang</li>
-                <li><strong className="text-[#0A1628]">Email:</strong> <a href="mailto:vn@solavita.com" className="text-[#0F766E] hover:underline">vn@solavita.com</a></li>
+                <li><strong className="text-[#0A1628]">Liên hệ:</strong> Bộ phận pháp chế</li>
+                <li><strong className="text-[#0A1628]">Email:</strong> <a href="mailto:legal@solavita.com" className="text-[#0F766E] hover:underline">legal@solavita.com</a></li>
                 <li><strong className="text-[#0A1628]">Địa chỉ đã đăng ký hoặc địa chỉ kinh doanh:</strong> {SITE_REGISTERED_OFFICE}</li>
               </ul>
             </div>
 
             <div className="pt-6 mt-8 border-t border-[rgba(10,22,40,0.1)]">
               <p className="text-xs text-[#9CA3AF]">
-                Cập nhật lần cuối: 12 tháng 11 năm 2026 · Solavita
+                Cập nhật lần cuối: 30 tháng 11 năm 2026 · Solavita
               </p>
             </div>
           </motion.div>

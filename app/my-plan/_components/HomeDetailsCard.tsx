@@ -91,12 +91,12 @@ export default function HomeDetailsCard({ home, onEdit }: HomeDetailsCardProps) 
   const peopleSuffix = 'người'
 
   return (
-    <div className="rounded-2xl p-5 sm:p-6 bg-white border border-uk-line hover:border-uk-teal/40 hover:shadow-md transition-all flex items-start sm:items-center gap-4">
+    <div className="rounded-2xl p-5 sm:p-6 bg-white border border-uk-line hover:border-uk-teal/40 hover:shadow-md transition-all flex flex-col sm:flex-row items-start sm:items-center gap-4">
       <div className="w-12 h-12 shrink-0 rounded-full bg-uk-teal-soft text-uk-teal-dark flex items-center justify-center">
         <Home className="w-5 h-5" strokeWidth={1.75} />
       </div>
 
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-0 w-full">
         <strong className="block text-base font-cw-bold text-uk-navy">
           Nhà của bạn
         </strong>
@@ -113,7 +113,7 @@ export default function HomeDetailsCard({ home, onEdit }: HomeDetailsCardProps) 
       <button
         type="button"
         onClick={onEdit}
-        className="shrink-0 inline-flex items-center gap-2 px-4 py-2 rounded-full border border-uk-line bg-white hover:border-uk-teal hover:text-uk-teal-dark text-uk-navy text-sm font-cw-bold transition-all hover:-translate-y-0.5 hover:shadow-md"
+        className="shrink-0 inline-flex w-full sm:w-auto items-center justify-center gap-2 px-4 py-2 rounded-full border border-uk-line bg-white hover:border-uk-teal hover:text-uk-teal-dark text-uk-navy text-sm font-cw-bold transition-all hover:-translate-y-0.5 hover:shadow-md"
       >
         <Edit className="w-4 h-4" strokeWidth={1.75} />
         Chỉnh sửa thông tin
