@@ -1,0 +1,79 @@
+'use client'
+
+import { useState } from 'react'
+import { LeadsTable, type ConsultationLead } from './LeadsTable'
+import { MetaLeadsTable, type MetaLead } from './MetaLeadsTable'
+
+type TabKey = 'web' | 'meta'
+
+/**
+ * Two lead sources, two tabs:
+ *
+ *   - 网站线索   — consultation_leads from the site's own forms
+ *   - Meta Leads — vn_meta_leads, the CRM rows whose stage changes are
+ *                  pushed to Meta's Conversions API
+ *
+ * Kept as a client component so switching tabs never re-queries the
+ * server; both datasets arrive from the page in one render.
+ */
+export function LeadsTabs({
+  leads,
+  metaLeads,
+  metaError,
+}: {
+  leads: ConsultationLead[]
+  metaLeads: MetaLead[]
+  /** Set when vn_meta_leads could not be read (e.g. migration not applied). */
+  metaError: string | null
+}) {
+  const [tab, setTab] = useState<TabKey>('web')
+
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-1 border-b border-uk-line">
+        {(
+          [
+            { key: 'web', label: '网站线索', count: leads.length },
+            { key: 'meta', label: 'Meta Leads', count: metaLeads.length },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setTab(t.key)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm font-cw-bold transition-colors ${
+              tab === t.key
+                ? 'border-uk-teal text-uk-teal-dark'
+                : 'border-transparent text-uk-slate hover:text-uk-navy'
+            }`}
+          >
+            {t.label}
+            <span className="ml-1.5 text-xs font-normal text-uk-slate">
+              {t.count}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {tab === 'web' ? (
+        <LeadsTable leads={leads} />
+      ) : (
+        <>
+          {metaError && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+              vn_meta_leads 读取失败（{metaError}）。若尚未执行
+              {' '}supabase/migrations/20261117000000_vn_meta_leads.sql，
+              请先在 Supabase SQL Editor 中运行。
+            </div>
+          )}
+          <MetaLeadsTable leads={metaLeads} />
+        </>
+      )}
+
+      <p className="text-xs text-uk-slate">
+        Meta Leads 的状态变更会通过 Conversions API 发送到 Dataset 1349702563999812；
+        需要配置 META_CAPI_ACCESS_TOKEN 才会真正发送。
+      </p>
+    </div>
+  )
+}

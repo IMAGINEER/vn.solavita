@@ -242,7 +242,7 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
             <TableHead>姓名</TableHead>
             <TableHead>邮箱</TableHead>
             <TableHead>电话</TableHead>
-            <TableHead>地区</TableHead>
+            <TableHead>城市</TableHead>
             <TableHead>房屋详情</TableHead>
             <TableHead>推荐方案</TableHead>
           </TableRow>
@@ -276,7 +276,9 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                   </a>
                 </TableCell>
                 <TableCell>{l.phone || '-'}</TableCell>
-                <TableCell>{l.region || '-'}</TableCell>
+                <TableCell title={l.city || l.region || undefined}>
+                  {l.city || l.region || '-'}
+                </TableCell>
                 <TableCell><HomeDetailsCell lead={l} /></TableCell>
                 <TableCell>
                   <div className="flex flex-col items-start gap-1">

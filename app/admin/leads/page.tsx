@@ -1,7 +1,9 @@
 import { requireAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { DataErrorNotice } from '../DataErrorNotice'
-import { LeadsTable, type ConsultationLead } from './LeadsTable'
+import { LeadsTabs } from './LeadsTabs'
+import type { ConsultationLead } from './LeadsTable'
+import type { MetaLead } from './MetaLeadsTable'
 
 export const dynamic = 'force-dynamic'
 
@@ -81,6 +83,29 @@ export default async function LeadsPage() {
 
   const leads = (rows || []) as unknown as ConsultationLead[]
 
+  // ── Meta Leads tab ──────────────────────────────────────────────
+  // vn_meta_leads is owned by the Meta Conversions API integration
+  // (migration 20261117000000_vn_meta_leads.sql). When the table does
+  // not exist yet the website leads must still render — the tab
+  // reports the schema gap instead of failing the page.
+  const metaResult = await supabase
+    .from('vn_meta_leads')
+    .select(
+      'id, meta_lead_id, full_name, email, phone, city, status, ' +
+        'last_event_name, last_sent_at, last_error, is_test, ' +
+        'created_at, updated_at',
+    )
+    .order('updated_at', { ascending: false })
+
+  if (metaResult.error) {
+    console.error('[/admin/leads] vn_meta_leads query failed:', metaResult.error)
+  }
+
+  const metaLeads = (metaResult.data || []) as unknown as MetaLead[]
+  const metaError = metaResult.error
+    ? metaResult.error.message ?? 'unknown error'
+    : null
+
   return (
     <div className="space-y-6">
       <div>
@@ -88,13 +113,14 @@ export default async function LeadsPage() {
           潜在客户
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          来自 vn.solavita.com 的咨询请求，最新在前。
+          来自 vn.solavita.com 的咨询请求，最新在前；Meta Leads
+          为接入 Conversions API 的 CRM 线索。
         </p>
       </div>
       {error ? (
         <DataErrorNotice scope="潜在客户" error={error} />
       ) : (
-        <LeadsTable leads={leads} />
+        <LeadsTabs leads={leads} metaLeads={metaLeads} metaError={metaError} />
       )}
     </div>
   )
