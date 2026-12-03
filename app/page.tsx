@@ -7,19 +7,35 @@ import {
   faqPageJsonLd,
 } from '@/lib/seo/jsonld'
 
-export const metadata = buildPageMetadata({
-  // `title.template` from app/layout.tsx does NOT apply to a page that
-  // lives in the same segment as the layout, so the homepage — the one
-  // title that must carry the brand — was shipping brandless. Put the
-  // brand in explicitly here.
-  title: 'Solavita Việt Nam — Điện mặt trời & pin lưu trữ cho gia đình',
-  path: '/',
-  description:
-    'Điện mặt trời kèm pin lưu trữ cho hộ gia đình và doanh nghiệp tại Việt Nam. Chọn giải pháp theo hóa đơn điện và nhu cầu dự phòng; khảo sát miễn phí, báo giá theo cấu hình.',
-  ogImage: '/images/og-home.jpg',
-  ogImageAlt:
-    'Solavita Việt Nam - tấm pin mặt trời và pin lưu trữ cho hộ gia đình và doanh nghiệp',
-})
+export const metadata = {
+  ...buildPageMetadata({
+    // `title.template` from app/layout.tsx does NOT apply to a page that
+    // lives in the same segment as the layout, so the homepage — the one
+    // title that must carry the brand — was shipping brandless. Put the
+    // brand in explicitly here.
+    title: 'Solavita Việt Nam — Điện mặt trời & pin lưu trữ cho gia đình',
+    path: '/',
+    description:
+      'Điện mặt trời kèm pin lưu trữ cho hộ gia đình và doanh nghiệp tại Việt Nam. Chọn giải pháp theo hóa đơn điện và nhu cầu dự phòng; khảo sát miễn phí, báo giá theo cấu hình.',
+    ogImage: '/images/og-home.jpg',
+    ogImageAlt:
+      'Solavita Việt Nam - tấm pin mặt trời và pin lưu trữ cho hộ gia đình và doanh nghiệp',
+  }),
+  // Regional editions of the SAME page. Only the homepage carries a
+  // hreflang cluster - inner pages have no country equivalents. The
+  // cluster is only honoured when every URL lists the others back.
+  alternates: {
+    canonical: 'https://vn.solavita.com/',
+    languages: {
+      'vi-VN': 'https://vn.solavita.com/',
+      'en-GB': 'https://uk.solavita.com/',
+      'de-DE': 'https://de.solavita.com/',
+      'it-IT': 'https://it.solavita.com/',
+      'en-NG': 'https://ng.solavita.com/',
+      'x-default': 'https://www.solavita.com/',
+    },
+  },
+}
 
 const HOME_FAQS = [
   {
