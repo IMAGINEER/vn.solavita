@@ -1,12 +1,9 @@
 'use client'
 
-import { ArrowRight, House } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import SolaHomePackageLoads from '@/components/solutions/SolaHomePackageLoads'
 import { openFormModal } from '@/lib/form-modal'
 import type { SolaHomePackage } from '@/lib/data/solahome'
-
-const monthlyNumber = (pkg: SolaHomePackage) =>
-  pkg.monthlySaving.replace(' VND/tháng', '')
 
 /**
  * SolaHomePackageCard — one of the four packages, rendered as a white
@@ -20,9 +17,9 @@ const monthlyNumber = (pkg: SolaHomePackage) =>
  * art slides the loads in as a dark overlay, the same reveal the
  * SolaMate package cards use.
  *
- * The header art is a placeholder until the package renders exist;
- * drop `imagePath` into `solaHomePackages` and the placeholder swaps
- * for the photo automatically.
+ * The header art is omitted entirely until the package renders exist;
+ * drop `imagePath` into `solaHomePackages` and the photo + hover load
+ * overlay return automatically.
  */
 export default function SolaHomePackageCard({
   pkg,
@@ -46,63 +43,57 @@ export default function SolaHomePackageCard({
         recommended ? 'ring-2 ring-uk-teal-dark' : 'ring-1 ring-black/5'
       }`}
     >
-      {/* Header art — placeholder until the package renders exist. */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#E8FAF7] via-[#EAF8F1] to-[#E7F3FB]">
-        {pkg.imagePath ? (
+      {/* Header art — hidden while the package renders are still being
+          produced. Drop `imagePath` into `solaHomePackages` and the
+          photo, badge and load overlay return automatically. */}
+      {pkg.imagePath && (
+        <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-[#E8FAF7] via-[#EAF8F1] to-[#E7F3FB]">
           <img
             src={pkg.imagePath}
             alt={pkg.imageAlt ?? ''}
             loading="lazy"
             className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] motion-reduce:transition-none"
           />
-        ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5">
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/75 shadow-sm">
-              <House
-                className="h-7 w-7 text-uk-teal-dark"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-            </span>
-            <span className="text-[9px] font-cw-bold tracking-[0.18em] text-uk-teal-dark/55 uppercase">
-              Ảnh minh hoạ gói
-            </span>
-          </div>
-        )}
 
-        {pkg.popular && (
-          <span className="pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-uk-teal-dark px-2.5 py-1 text-[9px] font-cw-bold tracking-[0.14em] text-white uppercase">
+          {pkg.popular && (
+            <span className="pointer-events-none absolute top-3 left-3 z-20 rounded-full bg-uk-teal-dark px-2.5 py-1 text-[9px] font-cw-bold tracking-[0.14em] text-white uppercase">
+              Phổ biến nhất
+            </span>
+          )}
+
+          {/* Desktop reveal — the same treatment as the SolaMate cards. */}
+          <div
+            className="absolute inset-0 z-10 hidden flex-col justify-end px-4 pt-6 pb-3.5 opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none xl:flex"
+            style={{
+              background:
+                'linear-gradient(180deg, #0F172A 0%, #0F172A 100%)',
+            }}
+          >
+            <div
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  'radial-gradient(120% 80% at 100% 100%, rgba(16,185,129,0.16), transparent 60%)',
+              }}
+            />
+            <p className="relative text-[9px] font-cw-bold tracking-[0.18em] text-uk-emerald uppercase">
+              Tải tham chiếu · mỗi ngày
+            </p>
+            <SolaHomePackageLoads
+              loads={pkg.loads}
+              tone="dark"
+              className="relative mt-2.5"
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-1 flex-col p-5">
+        {!pkg.imagePath && pkg.popular && (
+          <span className="mb-2 inline-flex w-fit rounded-full bg-uk-teal-dark px-2.5 py-1 text-[9px] font-cw-bold tracking-[0.14em] text-white uppercase">
             Phổ biến nhất
           </span>
         )}
-
-        {/* Desktop reveal — the same treatment as the SolaMate cards. */}
-        <div
-          className="absolute inset-0 z-10 hidden flex-col justify-end px-4 pt-6 pb-3.5 opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none xl:flex"
-          style={{
-            background:
-              'linear-gradient(180deg, #0F172A 0%, #0F172A 100%)',
-          }}
-        >
-          <div
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(120% 80% at 100% 100%, rgba(16,185,129,0.16), transparent 60%)',
-            }}
-          />
-          <p className="relative text-[9px] font-cw-bold tracking-[0.18em] text-uk-emerald uppercase">
-            Tải tham chiếu · mỗi ngày
-          </p>
-          <SolaHomePackageLoads
-            loads={pkg.loads}
-            tone="dark"
-            className="relative mt-2.5"
-          />
-        </div>
-      </div>
-
-      <div className="flex flex-1 flex-col p-5">
         {recommended && (
           <span className="mb-2 inline-flex w-fit rounded-full bg-uk-teal-soft px-2.5 py-1 text-[9px] font-cw-bold tracking-[0.14em] text-uk-teal-dark uppercase">
             Phù hợp với ước tính
@@ -122,19 +113,11 @@ export default function SolaHomePackageCard({
           {pkg.fits}
         </p>
 
-        {/* The saving is the card's visual centre. Deep brand ramp keeps
-            white type legible (the bright ramp does not). */}
-        <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#007A9E] to-[#1A8A30] px-4 py-3.5 text-white">
-          <p className="text-[10px] font-cw-bold tracking-[0.16em] text-white/70 uppercase">
-            Tiết kiệm mỗi tháng
-          </p>
-          <p className="mt-1 flex items-baseline gap-1">
-            <span className="text-[26px] leading-none font-cw-bold tracking-tight">
-              {monthlyNumber(pkg)}
-            </span>
-            <span className="text-xs font-cw-bold text-white/80">₫</span>
-          </p>
-        </div>
+        {/* Price/saving figure is hidden until the pricing model is
+            confirmed. The package is quoted after a site survey. */}
+        <p className="mt-4 rounded-2xl bg-[#F1F5F9] px-4 py-3 text-xs leading-relaxed text-uk-slate">
+          Báo giá theo cấu hình sau khảo sát — không niêm yết giá gói.
+        </p>
 
         <dl className="mt-4 space-y-2 border-t border-uk-line pt-4 text-xs">
           {specs.map((row) => (
