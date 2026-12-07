@@ -139,6 +139,12 @@ export default function LocaleMenu() {
  * need for an onError fallback.
  */
 function FlagIcon({ site }: { site: FooterSite }) {
+  // The global entries use circular brand marks (32×32), not flags.
+  // Cropping them into the 20×14 flag slot would cut the logo, so they
+  // get a square, contained box instead.
+  const isBrandMark =
+    site.icon.endsWith('/slen.svg') || site.icon.endsWith('/sken.svg')
+
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
@@ -146,7 +152,11 @@ function FlagIcon({ site }: { site: FooterSite }) {
       alt=""
       aria-hidden="true"
       loading="lazy"
-      className="w-5 h-3.5 rounded-sm object-cover flex-shrink-0 border border-uk-line"
+      className={
+        isBrandMark
+          ? 'w-5 h-5 object-contain flex-shrink-0'
+          : 'w-5 h-3.5 rounded-sm object-cover flex-shrink-0 border border-uk-line'
+      }
     />
   )
 }
