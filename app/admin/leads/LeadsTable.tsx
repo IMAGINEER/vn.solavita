@@ -49,6 +49,13 @@ export interface ConsultationLead {
   business_profile: string | null
   plan_token: string | null
   country: string | null
+  /**
+   * Where the row came from. `meta_instant_form` marks the customer
+   * lead-gen branch; website form rows leave it NULL.
+   */
+  source?: string | null
+  /** Raw attribution JSON, including the Meta form / campaign ids. */
+  attribution?: unknown
   created_at: string
   updated_at: string
   // Plan lifecycle - see migration 20260902000000_consultation_plan_lifecycle.sql.
@@ -123,6 +130,15 @@ function formatDateTime(iso: string): string {
 // without parsing.
 function wasResubmitted(l: ConsultationLead): boolean {
   return l.updated_at > l.created_at
+}
+
+/** Campaign / sub-track label written by the Meta ingestion route. */
+function metaCampaignLabel(l: ConsultationLead): string | null {
+  if (!l.attribution || typeof l.attribution !== 'object') return null
+  const meta = (l.attribution as { meta?: { campaign_label?: unknown } }).meta
+  return typeof meta?.campaign_label === 'string'
+    ? meta.campaign_label
+    : null
 }
 
 /** Comma-separated `devices` string → trimmed ID array. Mirrors the
@@ -262,6 +278,17 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                     {wasResubmitted(l) && (
                       <Badge variant="muted" title="重新提交（updated_at > created_at）">
                         U
+                      </Badge>
+                    )}
+                    {l.source === 'meta_instant_form' && (
+                      <Badge
+                        variant="outline"
+                        title={metaCampaignLabel(l) ?? 'Meta Instant Form'}
+                      >
+                        Meta
+                        {metaCampaignLabel(l)
+                          ? ` · ${metaCampaignLabel(l)!.slice(0, 14)}`
+                          : ''}
                       </Badge>
                     )}
                   </div>

@@ -27,6 +27,13 @@ export interface PartnerLead {
   status: string | null
   created_at: string
   updated_at: string
+  /** website | meta_instant_form */
+  source?: string | null
+  meta_lead_id?: string | null
+  meta_form_id?: string | null
+  meta_campaign_id?: string | null
+  meta_campaign_name?: string | null
+  raw_field_data?: unknown
 }
 
 function formatDateTime(iso: string): string {
@@ -53,6 +60,7 @@ const TRACK_VARIANT: Record<string, BadgeVariant> = {
   'core-service': 'success',
   'certified-installer': 'success',
   'lead-partner': 'muted',
+  'meta-instant-form': 'outline',
 }
 
 const TRACK_LABEL: Record<string, string> = {
@@ -62,6 +70,7 @@ const TRACK_LABEL: Record<string, string> = {
   'core-service': '经销代理',
   'certified-installer': '安装合作伙伴',
   'lead-partner': '商业合作伙伴',
+  'meta-instant-form': 'Meta 招商',
 }
 
 // ── Gold Partner campaign ───────────────────────────────────────────
@@ -109,7 +118,7 @@ const STATUS_OPTIONS = [
   { value: 'attended', label: '已参会' },
 ] as const
 
-type TabKey = 'general' | 'gold'
+type TabKey = 'general' | 'gold' | 'meta'
 
 export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
   const [tab, setTab] = useState<TabKey>('gold')
@@ -121,14 +130,19 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
   const [savingId, setSavingId] = useState<string | null>(null)
   const [failedId, setFailedId] = useState<string | null>(null)
 
-  const goldRows = rows.filter(isGoldLead)
-  // The default tab is the general partner applications only — the
-  // gold campaign has its own intake and its own follow-up, so its
-  // rows live exclusively in the second tab.
+  // Meta Instant Form partner leads have their own intake; keep them out
+// of both the gold and general tabs so each pipeline stays distinct.
+  const metaRows = rows.filter((r) => r.source === 'meta_instant_form')
+  const goldRows = rows.filter(
+    (r) => r.source !== 'meta_instant_form' && isGoldLead(r),
+  )
+  const generalRows = rows.filter(
+    (r) => r.source !== 'meta_instant_form' && !isGoldLead(r),
+  )
   const base =
-    tab === 'gold' ? goldRows : rows.filter((r) => !isGoldLead(r))
+    tab === 'gold' ? goldRows : tab === 'meta' ? metaRows : generalRows
   const visible =
-    tab === 'gold' && eventFilter !== 'all'
+    (tab === 'gold' || tab === 'meta') && eventFilter !== 'all'
       ? base.filter((r) => leadEventIds(r).includes(eventFilter))
       : base
 
@@ -171,7 +185,8 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
           {(
             [
               { key: 'gold', label: '金牌合作伙伴计划', count: goldRows.length },
-              { key: 'general', label: '合作申请', count: rows.length - goldRows.length },
+              { key: 'general', label: '合作申请', count: generalRows.length },
+              { key: 'meta', label: 'Meta 招商', count: metaRows.length },
             ] as const
           ).map((t) => (
             <button
@@ -192,9 +207,9 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
           ))}
         </div>
 
-        {/* Conference filter — gold tab only; the general partner
-            applications are not tied to a conference. */}
-        {tab === 'gold' && (
+        {/* Conference filter — gold and Meta 招商 tabs; the general
+            partner applications are not tied to a conference. */}
+        {(tab === 'gold' || tab === 'meta') && (
           <label className="mb-1.5 inline-flex items-center gap-1.5 text-xs text-uk-slate">
             会议
             <select
@@ -215,7 +230,11 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
 
       {visible.length === 0 ? (
         <div className="rounded-2xl border border-uk-line bg-white p-12 text-center text-uk-slate text-sm">
-          {tab === 'gold' ? '暂无金牌合作伙伴计划申请。' : '暂无合作申请。'}
+          {tab === 'gold'
+            ? '暂无金牌合作伙伴计划申请。'
+            : tab === 'meta'
+              ? '暂无 Meta 招商线索。'
+              : '暂无合作申请。'}
         </div>
       ) : (
         <div className="rounded-2xl border border-uk-line bg-white overflow-x-auto">
@@ -227,7 +246,7 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
                 <TableHead>电话</TableHead>
                 <TableHead>公司</TableHead>
                 <TableHead>邮箱</TableHead>
-                <TableHead>合作类型</TableHead>
+                <TableHead>{tab === 'meta' ? 'Meta 活动' : '合作类型'}</TableHead>
                 <TableHead>会议</TableHead>
                 <TableHead>跟踪码</TableHead>
                 <TableHead className="max-w-[20rem]">
@@ -246,7 +265,9 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
                 const typeLabel =
                   tab === 'gold'
                     ? '金牌合作伙伴'
-                    : TRACK_LABEL[p.partner_track] ?? p.partner_track
+                    : tab === 'meta'
+                      ? p.meta_campaign_name || 'Meta 招商'
+                      : TRACK_LABEL[p.partner_track] ?? p.partner_track
                 return (
                   <TableRow key={p.id}>
                     <TableCell className="whitespace-nowrap">

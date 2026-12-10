@@ -4,17 +4,19 @@ import { useState } from 'react'
 import { LeadsTable, type ConsultationLead } from './LeadsTable'
 import { MetaLeadsTable, type MetaLead } from './MetaLeadsTable'
 
-type TabKey = 'web' | 'meta'
+type TabKey = 'web' | 'meta-customer' | 'meta'
 
 /**
- * Two lead sources, two tabs:
+ * Three lead views:
  *
- *   - 网站线索   — consultation_leads from the site's own forms
- *   - Meta Leads — vn_meta_leads, the CRM rows whose stage changes are
- *                  pushed to Meta's Conversions API
+ *   - 网站线索    — consultation_leads from the site's own forms
+ *   - Meta 获客   — consultation_leads with source = 'meta_instant_form'
+ *                   (customer lead-gen Instant Forms)
+ *   - Meta Leads  — vn_meta_leads, the CRM rows whose stage changes are
+ *                   pushed to Meta's Conversions API
  *
  * Kept as a client component so switching tabs never re-queries the
- * server; both datasets arrive from the page in one render.
+ * server; all datasets arrive from the page in one render.
  */
 export function LeadsTabs({
   leads,
@@ -28,12 +30,22 @@ export function LeadsTabs({
 }) {
   const [tab, setTab] = useState<TabKey>('web')
 
+  const webLeads = leads.filter((l) => l.source !== 'meta_instant_form')
+  const metaCustomerLeads = leads.filter(
+    (l) => l.source === 'meta_instant_form',
+  )
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-1 border-b border-uk-line">
         {(
           [
-            { key: 'web', label: '网站线索', count: leads.length },
+            { key: 'web', label: '网站线索', count: webLeads.length },
+            {
+              key: 'meta-customer',
+              label: 'Meta 获客',
+              count: metaCustomerLeads.length,
+            },
             { key: 'meta', label: 'Meta Leads', count: metaLeads.length },
           ] as const
         ).map((t) => (
@@ -55,9 +67,19 @@ export function LeadsTabs({
         ))}
       </div>
 
-      {tab === 'web' ? (
-        <LeadsTable leads={leads} />
-      ) : (
+      {tab === 'web' && <LeadsTable leads={webLeads} />}
+
+      {tab === 'meta-customer' && (
+        <>
+          <p className="text-xs text-uk-slate">
+            来自 Meta Instant Form 的获客广告线索，已写入
+            consultation_leads（source = meta_instant_form）。
+          </p>
+          <LeadsTable leads={metaCustomerLeads} />
+        </>
+      )}
+
+      {tab === 'meta' && (
         <>
           {metaError && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800">

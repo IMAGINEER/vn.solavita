@@ -16,7 +16,8 @@ const LEAD_COLUMNS_CORE =
   'id, salutation, first_name, last_name, email, phone, ' +
   'street, house_number, postal_code, city, ' +
   'region, house_type, roof_type, household_size, electricity_usage, ' +
-  'devices, plan_token, country, created_at, updated_at'
+  'devices, plan_token, country, source, attribution, ' +
+  'created_at, updated_at'
 
 /**
  * Columns added by later migrations. PostgREST rejects the WHOLE
@@ -113,8 +114,8 @@ export default async function LeadsPage() {
           潜在客户
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          来自 vn.solavita.com 的咨询请求，最新在前；Meta Leads
-          为接入 Conversions API 的 CRM 线索。
+          来自 vn.solavita.com 的咨询请求，最新在前；Meta 获客
+          为 Instant Form 获客广告线索，Meta Leads 为接入 Conversions API 的 CRM 线索。
         </p>
       </div>
       {error ? (
