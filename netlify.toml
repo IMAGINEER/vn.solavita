@@ -9,7 +9,10 @@
   # GA4 measurement IDs are public and embedded in client-facing JS.
   # Without this, the secrets scan flags the inlined "G-…" literal in
   # the built bundle as a leaked env-var value and fails the build.
-  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_GA4_ID"
+  # NEXT_PUBLIC_GA4_ID is public by design. META_GRAPH_VERSION is a
+  # version string ("v27.0"), not a secret, but the scanner flags it
+  # because the same value appears in lib/meta/*.ts.
+  SECRETS_SCAN_OMIT_KEYS = "NEXT_PUBLIC_GA4_ID,META_GRAPH_VERSION"
 
 [[plugins]]
   package = "@netlify/plugin-nextjs"
