@@ -9,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
 import FollowUpModal from '@/components/admin/FollowUpModal'
 
 export interface PartnerLead {
@@ -48,8 +47,8 @@ export interface PartnersTableProps {
   page: number
   pageSize: number
   tab: PartnerTab
-  campaign: string | null
-  campaigns: string[]
+  project: string | null
+  projects: string[]
   counts: Record<PartnerTab, number>
 }
 
@@ -66,24 +65,6 @@ function formatDateTime(iso: string): string {
   } catch {
     return iso
   }
-}
-
-const TRACK_VARIANT: Record<string, BadgeVariant> = {
-  installer: 'success',
-  business: 'muted',
-  'core-service': 'success',
-  'certified-installer': 'success',
-  'lead-partner': 'muted',
-  'meta-instant-form': 'outline',
-}
-
-const TRACK_LABEL: Record<string, string> = {
-  installer: '安装单位',
-  business: '能源 / 企业',
-  'core-service': '经销代理',
-  'certified-installer': '安装合作伙伴',
-  'lead-partner': '商业合作伙伴',
-  'meta-instant-form': 'Meta 招商',
 }
 
 function isInvalidEmail(email: string): boolean {
@@ -121,10 +102,10 @@ const TAB_LABELS: Record<PartnerTab, string> = {
 function buildHref(
   tab: PartnerTab,
   page: number,
-  campaign: string | null,
+  project: string | null,
 ): string {
   const params = new URLSearchParams({ tab })
-  if (tab === 'meta' && campaign) params.set('campaign', campaign)
+  if (tab === 'meta' && project) params.set('project', project)
   if (page > 1) params.set('page', String(page))
   return `/admin/partners?${params.toString()}`
 }
@@ -135,8 +116,8 @@ export function PartnersTable({
   page,
   pageSize,
   tab,
-  campaign,
-  campaigns,
+  project,
+  projects,
   counts,
 }: PartnersTableProps) {
   const [rows, setRows] = useState<PartnerLead[]>(partners)
@@ -203,7 +184,7 @@ export function PartnersTable({
           {(['gold', 'general', 'meta'] as const).map((key) => (
             <a
               key={key}
-              href={buildHref(key, 1, key === 'meta' ? campaign : null)}
+              href={buildHref(key, 1, key === 'meta' ? project : null)}
               className={`-mb-px border-b-2 px-3 py-2 text-sm font-cw-bold transition-colors ${
                 tab === key
                   ? 'border-uk-teal text-uk-teal-dark'
@@ -218,11 +199,11 @@ export function PartnersTable({
           ))}
         </div>
 
-        {tab === 'meta' && campaigns.length > 0 && (
+        {tab === 'meta' && projects.length > 0 && (
           <label className="mb-1.5 inline-flex items-center gap-1.5 text-xs text-uk-slate">
-            Campaign
+            项目
             <select
-              value={campaign ?? ''}
+              value={project ?? ''}
               onChange={(e) => {
                 window.location.href = buildHref(
                   'meta',
@@ -232,8 +213,8 @@ export function PartnersTable({
               }}
               className="h-8 max-w-[18rem] rounded-md border border-uk-line bg-white px-2 text-xs text-uk-navy focus:border-uk-teal focus:outline-none"
             >
-              <option value="">全部 Campaign</option>
-              {campaigns.map((name) => (
+              <option value="">全部项目</option>
+              {projects.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
@@ -261,26 +242,25 @@ export function PartnersTable({
                 <TableHead className="w-[10%] px-2">电话</TableHead>
                 <TableHead className="w-[9%] px-2">公司</TableHead>
                 <TableHead className="w-[11%] px-2">邮箱</TableHead>
-                <TableHead className="w-[8%] px-2">合作类型</TableHead>
-                <TableHead className="w-[14%] px-2">Campaign</TableHead>
-                <TableHead className="w-[14%] px-2">广告</TableHead>
+                <TableHead className="w-[15%] px-2">项目</TableHead>
+                <TableHead className="w-[19%] px-2">广告</TableHead>
                 <TableHead className="w-[11%] px-2">简介</TableHead>
-                <TableHead className="w-[8%] px-2">状态</TableHead>
+                <TableHead className="w-[10%] px-2">状态</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((p) => {
                 const status = p.status || 'new'
-                const typeLabel =
-                  tab === 'gold'
-                    ? '金牌合作伙伴'
-                    : tab === 'meta'
-                      ? p.meta_campaign_label || p.meta_campaign_name || 'Meta 招商'
-                      : TRACK_LABEL[p.partner_track] ?? p.partner_track
+                const projectLabel =
+                  p.meta_campaign_label || p.meta_campaign_name || '-'
                 const raw = partnerRawEntries(p)
                 const adLabel =
-                  p.meta_adset_name || p.meta_ad_name
-                    ? { adset: p.meta_adset_name, ad: p.meta_ad_name }
+                  p.meta_campaign_name || p.meta_adset_name || p.meta_ad_name
+                    ? {
+                        campaign: p.meta_campaign_name,
+                        adset: p.meta_adset_name,
+                        ad: p.meta_ad_name,
+                      }
                     : null
 
                 return (
@@ -316,22 +296,33 @@ export function PartnersTable({
                         </a>
                       )}
                     </TableCell>
-                    <TableCell>
-                      <Badge variant={TRACK_VARIANT[p.partner_track] ?? 'outline'}>
-                        {typeLabel}
-                      </Badge>
-                    </TableCell>
                     <TableCell className="break-words text-xs text-uk-navy">
-                      {p.meta_campaign_name || p.meta_campaign_label || '-'}
+                      {projectLabel}
                     </TableCell>
                     <TableCell className="break-words text-xs leading-tight">
                       {adLabel ? (
                         <div className="space-y-0.5">
+                          {adLabel.campaign && (
+                            <div>
+                              <span className="text-uk-slate">Campaign: </span>
+                              <span className="text-uk-navy">
+                                {adLabel.campaign}
+                              </span>
+                            </div>
+                          )}
                           {adLabel.adset && (
-                            <div className="text-uk-slate">{adLabel.adset}</div>
+                            <div>
+                              <span className="text-uk-slate">Adset: </span>
+                              <span className="text-uk-navy">
+                                {adLabel.adset}
+                              </span>
+                            </div>
                           )}
                           {adLabel.ad && (
-                            <div className="text-uk-navy">{adLabel.ad}</div>
+                            <div>
+                              <span className="text-uk-slate">Ad: </span>
+                              <span className="text-uk-navy">{adLabel.ad}</span>
+                            </div>
                           )}
                         </div>
                       ) : (
@@ -423,7 +414,7 @@ export function PartnersTable({
         <div className="flex items-center gap-2">
           {page > 1 ? (
             <a
-              href={buildHref(tab, page - 1, campaign)}
+              href={buildHref(tab, page - 1, project)}
               className="rounded-md border border-uk-line bg-white px-3 py-1.5 font-cw-bold text-uk-navy hover:border-uk-teal"
             >
               上一页
@@ -435,7 +426,7 @@ export function PartnersTable({
           )}
           {page < totalPages ? (
             <a
-              href={buildHref(tab, page + 1, campaign)}
+              href={buildHref(tab, page + 1, project)}
               className="rounded-md border border-uk-line bg-white px-3 py-1.5 font-cw-bold text-uk-navy hover:border-uk-teal"
             >
               下一页
