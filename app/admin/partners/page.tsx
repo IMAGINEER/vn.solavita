@@ -1,56 +1,91 @@
 import { requireAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { DataErrorNotice } from '../DataErrorNotice'
-import { PartnersTable, type PartnerLead } from './PartnersTable'
+import {
+  PartnersTable,
+  type PartnerLead,
+  type PartnerTab,
+} from './PartnersTable'
 
 export const dynamic = 'force-dynamic'
 
-export default async function PartnersPage() {
+const PAGE_SIZE = 50
+const GOLD_PREFIX = '[Chương trình Đối tác Vàng]'
+
+const COLUMNS =
+  'id, full_name, company, email, whatsapp, partner_track, ' +
+  'tracking_code, event_ids, message, status, created_at, updated_at, ' +
+  'source, meta_lead_id, meta_form_id, meta_campaign_id, ' +
+  'meta_campaign_name, meta_campaign_label, meta_ad_id, meta_adset_id, ' +
+  'meta_adset_name, meta_ad_name, raw_field_data'
+
+function readParam(
+  value: string | string[] | undefined,
+): string | undefined {
+  return Array.isArray(value) ? value[0] : value
+}
+
+export default async function PartnersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}) {
   await requireAdmin()
 
-  // vn_partner_leads is VN-only by table design (no `country` column).
-  // The Meta columns are added by 20261209000000_vn_meta_lead_ingestion.sql;
-  // fall back to the core set if that migration has not been applied so
-  // the page keeps working.
-  const coreColumns =
-    'id, full_name, company, email, whatsapp, partner_track, ' +
-    'tracking_code, event_ids, message, status, created_at, updated_at'
+  const params = await searchParams
+  const rawTab = readParam(params.tab)
+  const tab: PartnerTab =
+    rawTab === 'general' || rawTab === 'meta' ? rawTab : 'gold'
+  const page = Math.max(1, Number(readParam(params.page) ?? '1') || 1)
+  const campaign =
+    tab === 'meta' ? readParam(params.campaign)?.trim() || null : null
 
-  const metaColumns =
-    coreColumns +
-    ', source, meta_lead_id, meta_form_id, meta_campaign_id, ' +
-    'meta_campaign_name, raw_field_data'
+  let query = supabase
+    .from('vn_partner_leads')
+    .select(COLUMNS, { count: 'exact' })
+    .neq('source', 'meta_instant_form')
 
-  const runQuery = async (columns: string) =>
-    await supabase
+  if (tab === 'meta') {
+    query = supabase
       .from('vn_partner_leads')
-      .select(columns)
-      .order('created_at', { ascending: false })
-
-  let rows: unknown[] | null = null
-  let error: { message?: string; code?: string; details?: string | null } | null =
-    null
-
-  const full = await runQuery(metaColumns)
-  if (full.error) {
-    console.warn(
-      '[/admin/partners] Meta columns unavailable - falling back to core columns. ' +
-        'Apply supabase/migrations/20261209000000_vn_meta_lead_ingestion.sql.',
-      full.error,
-    )
-    const fallback = await runQuery(coreColumns)
-    if (fallback.error) {
-      error = fallback.error
-    } else {
-      rows = fallback.data
-    }
+      .select(COLUMNS, { count: 'exact' })
+      .eq('source', 'meta_instant_form')
+  } else if (tab === 'gold') {
+    query = query.like('message', `${GOLD_PREFIX}%`)
   } else {
-    rows = full.data
+    query = query.or(
+      `message.is.null,message.not.like.${GOLD_PREFIX}%`,
+    )
   }
+
+  if (campaign) query = query.eq('meta_campaign_name', campaign)
+
+  const from = (page - 1) * PAGE_SIZE
+  const to = from + PAGE_SIZE - 1
+  const { data: rows, error, count } = await query
+    .order('created_at', { ascending: false })
+    .range(from, to)
 
   if (error) {
-    console.error('[/admin/partners] vn_partner_leads query failed:', error)
+    console.error('[/admin/partners] query failed:', error)
   }
+
+  // Campaign filter options come from the meta rows only.
+  const { data: campaignRows } = await supabase
+    .from('vn_partner_leads')
+    .select('meta_campaign_name')
+    .eq('source', 'meta_instant_form')
+    .not('meta_campaign_name', 'is', null)
+    .order('meta_campaign_name')
+    .limit(1000)
+
+  const campaigns = Array.from(
+    new Set(
+      (campaignRows ?? [])
+        .map((row) => row.meta_campaign_name as string | null)
+        .filter((name): name is string => Boolean(name)),
+    ),
+  )
 
   const partners = (rows || []) as unknown as PartnerLead[]
 
@@ -61,15 +96,22 @@ export default async function PartnersPage() {
           合作申请
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          默认显示金牌合作伙伴计划（Chương trình Đối tác Vàng）的报名，可按会议筛选；
-          「合作申请」为 vn.solavita.com/for-partners 的其余申请；
-          「Meta 招商」为 Instant Form 招商广告线索。均按时间倒序。
+          金牌合作伙伴计划、普通合作申请、Meta 招商分开展示；
+          Meta 招商可按 Campaign 筛选，广告列展示 adset 与 ad 名称。
         </p>
       </div>
       {error ? (
         <DataErrorNotice scope="合作申请" error={error} />
       ) : (
-        <PartnersTable partners={partners} />
+        <PartnersTable
+          partners={partners}
+          total={count ?? 0}
+          page={page}
+          pageSize={PAGE_SIZE}
+          tab={tab}
+          campaign={campaign}
+          campaigns={campaigns}
+        />
       )}
     </div>
   )

@@ -45,6 +45,56 @@ export interface MetaLeadContext {
   adId?: string
   adsetId?: string
   campaignId?: string
+  /** Names resolved from the Ads API; optional for callers that have them. */
+  adName?: string | null
+  adsetName?: string | null
+  campaignName?: string | null
+}
+
+interface AdContext {
+  adName: string | null
+  adsetName: string | null
+  campaignName: string | null
+}
+
+const adContextCache = new Map<string, AdContext>()
+
+/**
+ * Resolve ad / adset / campaign names for one ad id. The lead webhook
+ * and the Graph lead object only carry ids, so the names are fetched
+ * once and cached for the lifetime of the process. Failures are
+ * non-fatal: the CRM keeps the ids and the route label.
+ */
+export async function fetchMetaAdContext(
+  adId: string,
+): Promise<AdContext> {
+  const cached = adContextCache.get(adId)
+  if (cached) return cached
+
+  const token = process.env.META_PAGE_TOKEN?.trim()
+  if (!token) return { adName: null, adsetName: null, campaignName: null }
+
+  try {
+    const url =
+      `https://graph.facebook.com/${META_GRAPH_VERSION}/${encodeURIComponent(adId)}` +
+      `?fields=name,adset{name},campaign{name}` +
+      `&access_token=${encodeURIComponent(token)}`
+    const res = await fetch(url, { cache: 'no-store' })
+    const json = (await res.json().catch(() => ({}))) as {
+      name?: string
+      adset?: { name?: string }
+      campaign?: { name?: string }
+    }
+    const context: AdContext = {
+      adName: json.name ?? null,
+      adsetName: json.adset?.name ?? null,
+      campaignName: json.campaign?.name ?? null,
+    }
+    adContextCache.set(adId, context)
+    return context
+  } catch {
+    return { adName: null, adsetName: null, campaignName: null }
+  }
 }
 
 export interface ParsedMetaLead {
@@ -596,6 +646,13 @@ export async function saveMetaLead(
     parsed.email?.slice(0, 255) ??
     `meta+${context.leadgenId.replace(/[^0-9A-Za-z]/g, '')}@meta.invalid`
 
+  const fetchedAd = context.adId
+    ? await fetchMetaAdContext(context.adId)
+    : { adName: null, adsetName: null, campaignName: null }
+  const adName = context.adName ?? fetchedAd.adName
+  const adsetName = context.adsetName ?? fetchedAd.adsetName
+  const campaignName = context.campaignName ?? fetchedAd.campaignName
+
   // Partner / distributor forms are a separate pipeline: they only go
   // to vn_partner_leads, never to the customer lead list.
   if (route.kind === 'partner') {
@@ -616,7 +673,10 @@ export async function saveMetaLead(
       meta_campaign_id: context.campaignId ?? null,
       meta_ad_id: context.adId ?? null,
       meta_adset_id: context.adsetId ?? null,
-      meta_campaign_name: route.label,
+      meta_campaign_name: campaignName ?? route.label,
+      meta_campaign_label: route.label,
+      meta_adset_name: adsetName,
+      meta_ad_name: adName,
       raw_field_data: payload.field_data ?? [],
       consent: true,
       consent_at: now,
@@ -656,7 +716,10 @@ export async function saveMetaLead(
       ad_id: context.adId ?? null,
       adset_id: context.adsetId ?? null,
       campaign_id: context.campaignId ?? null,
+      campaign_name: campaignName,
       campaign_label: route.label,
+      adset_name: adsetName,
+      ad_name: adName,
       kind: route.kind,
       track: route.track,
       created_time: payload.created_time ?? null,

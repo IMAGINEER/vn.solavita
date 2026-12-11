@@ -34,6 +34,8 @@ interface GraphList<T> {
 interface AdRow {
   id: string
   name?: string
+  adset?: { id?: string; name?: string }
+  campaign?: { id?: string; name?: string }
   creative?: { object_story_spec?: unknown }
 }
 
@@ -99,7 +101,7 @@ export async function POST(request: Request) {
 
   try {
     let adsUrl: string | undefined = withToken(
-      `https://graph.facebook.com/${GRAPH_VERSION}/${AD_ACCOUNT}/ads?fields=id,name,creative{object_story_spec}&limit=100`,
+      `https://graph.facebook.com/${GRAPH_VERSION}/${AD_ACCOUNT}/ads?fields=id,name,adset{id,name},campaign{id,name},creative{object_story_spec}&limit=100`,
       PAGE_TOKEN,
     )
     let adPages = 0
@@ -125,7 +127,16 @@ export async function POST(request: Request) {
             leadsSeen++
             try {
               const saved = await saveMetaLead(
-                { leadgenId: lead.id, formId, adId: ad.id },
+                {
+                  leadgenId: lead.id,
+                  formId,
+                  adId: ad.id,
+                  adsetId: ad.adset?.id,
+                  campaignId: ad.campaign?.id,
+                  adName: ad.name ?? null,
+                  adsetName: ad.adset?.name ?? null,
+                  campaignName: ad.campaign?.name ?? null,
+                },
                 {
                   id: lead.id,
                   created_time: lead.created_time,
