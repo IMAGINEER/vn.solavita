@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge } from '@/components/ui/badge'
+import FollowUpModal from '@/components/admin/FollowUpModal'
 import {
   House,
   Triangle,
@@ -52,6 +53,9 @@ export interface ConsultationLead {
   source?: string | null
   /** Raw attribution JSON, including the Meta form / campaign ids. */
   attribution?: unknown
+  /** Latest communication record / note. */
+  follow_up_note?: string | null
+  last_follow_up_at?: string | null
   created_at: string
   updated_at: string
   plan_sent_at: string | null
@@ -73,7 +77,7 @@ function formatDateTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat('zh-CN', {
       day: '2-digit',
-      month: 'short',
+      month: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -179,9 +183,20 @@ function HomeDetailsCell({ lead }: { lead: ConsultationLead }) {
  */
 function DetailsCell({ lead }: { lead: ConsultationLead }) {
   const raw = metaRawEntries(lead)
+  const followUp = lead.follow_up_note ? (
+    <p className="mt-2 border-t border-uk-line pt-2 text-xs leading-snug text-uk-slate">
+      <span className="font-cw-bold text-uk-navy">跟进：</span>
+      {lead.follow_up_note}
+    </p>
+  ) : null
 
   if (lead.source !== 'meta_instant_form' || raw.length === 0) {
-    return <HomeDetailsCell lead={lead} />
+    return (
+      <div>
+        <HomeDetailsCell lead={lead} />
+        {followUp}
+      </div>
+    )
   }
 
   const preview = raw.slice(0, 4)
@@ -209,38 +224,59 @@ function DetailsCell({ lead }: { lead: ConsultationLead }) {
           </div>
         </details>
       )}
+      {followUp}
     </div>
   )
 }
 
 export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
   const [rows, setRows] = useState(leads)
-  const [savingId, setSavingId] = useState<string | null>(null)
-  const [failedId, setFailedId] = useState<string | null>(null)
+  const [pending, setPending] = useState<{
+    id: string
+    status: string
+    label: string
+    title: string
+  } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [modalError, setModalError] = useState<string | null>(null)
 
-  const setStatus = async (id: string, status: string) => {
-    setSavingId(id)
-    setFailedId(null)
+  const saveStatus = async (note: string) => {
+    if (!pending) return
+    setSaving(true)
+    setModalError(null)
     try {
-      const res = await fetch(`/api/admin/leads/${id}`, {
+      const res = await fetch(`/api/admin/leads/${pending.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status: pending.status, note }),
       })
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean
         status?: string
+        error?: string
       }
-      if (!res.ok || !json.success) throw new Error('Update failed')
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || '更新失败，请重试。')
+      }
       setRows((prev) =>
         prev.map((row) =>
-          row.id === id ? { ...row, status: json.status ?? status } : row,
+          row.id === pending.id
+            ? {
+                ...row,
+                status: json.status ?? pending.status,
+                follow_up_note: note,
+                last_follow_up_at: new Date().toISOString(),
+              }
+            : row,
         ),
       )
-    } catch {
-      setFailedId(id)
+      setPending(null)
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : '更新失败，请重试。',
+      )
     } finally {
-      setSavingId(null)
+      setSaving(false)
     }
   }
 
@@ -253,17 +289,18 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-uk-line bg-white">
-      <Table>
+    <>
+      <div className="rounded-2xl border border-uk-line bg-white">
+      <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead>时间</TableHead>
-            <TableHead>姓名</TableHead>
-            <TableHead>邮箱</TableHead>
-            <TableHead>电话</TableHead>
-            <TableHead>城市</TableHead>
-            <TableHead>详情</TableHead>
-            <TableHead>状态</TableHead>
+            <TableHead className="w-[10%] px-2">时间</TableHead>
+            <TableHead className="w-[10%] px-2">姓名</TableHead>
+            <TableHead className="w-[16%] px-2">邮箱</TableHead>
+            <TableHead className="w-[12%] px-2">电话</TableHead>
+            <TableHead className="w-[10%] px-2">城市</TableHead>
+            <TableHead className="w-[30%] px-2">详情</TableHead>
+            <TableHead className="w-[12%] px-2">状态</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -272,7 +309,6 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
               .filter(Boolean)
               .join(' ')
             const status = l.status || 'new'
-            const busy = savingId === l.id
             const invalidEmail = isInvalidEmail(l.email)
             return (
               <TableRow key={l.id}>
@@ -300,8 +336,8 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                     )}
                   </div>
                 </TableCell>
-                <TableCell>{name || '-'}</TableCell>
-                <TableCell>
+                <TableCell className="break-words">{name || '-'}</TableCell>
+                <TableCell className="break-all">
                   {invalidEmail ? (
                     <span className="text-uk-slate">-</span>
                   ) : (
@@ -314,18 +350,32 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                   )}
                 </TableCell>
                 <TableCell>{l.phone || '-'}</TableCell>
-                <TableCell title={l.city || l.region || undefined}>
+                <TableCell
+                  className="break-words"
+                  title={l.city || l.region || undefined}
+                >
                   {l.city || l.region || '-'}
                 </TableCell>
-                <TableCell>
+                <TableCell className="break-words align-top">
                   <DetailsCell lead={l} />
                 </TableCell>
                 <TableCell>
                   <select
                     value={status}
-                    disabled={busy}
-                    onChange={(e) => setStatus(l.id, e.target.value)}
-                    className="h-8 rounded-md border border-uk-line bg-white px-2 text-xs text-uk-navy focus:border-uk-teal focus:outline-none disabled:opacity-50"
+                    disabled={saving}
+                    onChange={(e) => {
+                      const option = STATUS_OPTIONS.find(
+                        (candidate) => candidate.value === e.target.value,
+                      )
+                      setModalError(null)
+                      setPending({
+                        id: l.id,
+                        status: e.target.value,
+                        label: option?.label ?? e.target.value,
+                        title: name || l.email || l.id,
+                      })
+                    }}
+                    className="h-8 w-full rounded-md border border-uk-line bg-white px-1 text-xs text-uk-navy focus:border-uk-teal focus:outline-none disabled:opacity-50"
                   >
                     {STATUS_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -333,15 +383,28 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                       </option>
                     ))}
                   </select>
-                  {failedId === l.id && (
-                    <p className="mt-1 text-[10px] text-red-600">更新失败</p>
-                  )}
                 </TableCell>
               </TableRow>
             )
           })}
         </TableBody>
       </Table>
-    </div>
+      </div>
+
+      {pending && (
+        <FollowUpModal
+          title={pending.title}
+          statusLabel={pending.label}
+          busy={saving}
+          error={modalError}
+          onCancel={() => {
+            if (saving) return
+            setPending(null)
+            setModalError(null)
+          }}
+          onSave={saveStatus}
+        />
+      )}
+    </>
   )
 }

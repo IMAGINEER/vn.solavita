@@ -38,6 +38,10 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     body && typeof body === 'object'
       ? (body as Record<string, unknown>).status
       : null
+  const note =
+    body && typeof body === 'object' && typeof (body as Record<string, unknown>).note === 'string'
+      ? ((body as Record<string, unknown>).note as string).trim().slice(0, 4000)
+      : ''
 
   if (typeof status !== 'string' || !STATUSES.includes(status as LeadStatus)) {
     return NextResponse.json(
@@ -45,10 +49,58 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       { status: 400 },
     )
   }
+  if (!note) {
+    return NextResponse.json(
+      { success: false, error: 'Note is required' },
+      { status: 400 },
+    )
+  }
+
+  const { data: current, error: readError } = await supabase
+    .from('consultation_leads')
+    .select('follow_up_log')
+    .eq('id', id)
+    .eq('country', 'vn')
+    .maybeSingle()
+
+  if (readError) {
+    console.error('[/api/admin/leads/[id]] read error:', readError)
+    return NextResponse.json(
+      { success: false, error: readError.message },
+      { status: 500 },
+    )
+  }
+  if (!current) {
+    return NextResponse.json(
+      { success: false, error: 'Not found' },
+      { status: 404 },
+    )
+  }
+
+  const now = new Date().toISOString()
+  const existingLog = Array.isArray(
+    (current as { follow_up_log?: unknown }).follow_up_log,
+  )
+    ? ((current as { follow_up_log: unknown[] }).follow_up_log)
+    : []
+  const nextLog = [
+    ...existingLog,
+    {
+      at: now,
+      status,
+      note,
+      by: gate.user.username,
+    },
+  ].slice(-100)
 
   const { data, error } = await supabase
     .from('consultation_leads')
-    .update({ status })
+    .update({
+      status,
+      follow_up_note: note,
+      last_follow_up_at: now,
+      follow_up_log: nextLog,
+    })
     .eq('id', id)
     .eq('country', 'vn')
     .select('id, status')

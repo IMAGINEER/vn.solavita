@@ -17,7 +17,8 @@ const COLUMNS =
   'tracking_code, event_ids, message, status, created_at, updated_at, ' +
   'source, meta_lead_id, meta_form_id, meta_campaign_id, ' +
   'meta_campaign_name, meta_campaign_label, meta_ad_id, meta_adset_id, ' +
-  'meta_adset_name, meta_ad_name, raw_field_data'
+  'meta_adset_name, meta_ad_name, raw_field_data, ' +
+  'follow_up_note, last_follow_up_at'
 
 function readParam(
   value: string | string[] | undefined,
@@ -89,6 +90,31 @@ export default async function PartnersPage({
 
   const partners = (rows || []) as unknown as PartnerLead[]
 
+  // Counts shown next to each tab. They are independent of the current
+  // page and filter, so the operator can see the size of each pipeline.
+  const [metaCount, goldCount, generalCount] = await Promise.all([
+    supabase
+      .from('vn_partner_leads')
+      .select('id', { count: 'exact', head: true })
+      .eq('source', 'meta_instant_form'),
+    supabase
+      .from('vn_partner_leads')
+      .select('id', { count: 'exact', head: true })
+      .neq('source', 'meta_instant_form')
+      .like('message', `${GOLD_PREFIX}%`),
+    supabase
+      .from('vn_partner_leads')
+      .select('id', { count: 'exact', head: true })
+      .neq('source', 'meta_instant_form')
+      .or(`message.is.null,message.not.like.${GOLD_PREFIX}%`),
+  ])
+
+  const counts = {
+    meta: metaCount.count ?? 0,
+    gold: goldCount.count ?? 0,
+    general: generalCount.count ?? 0,
+  } satisfies Record<PartnerTab, number>
+
   return (
     <div className="space-y-6">
       <div>
@@ -111,6 +137,7 @@ export default async function PartnersPage({
           tab={tab}
           campaign={campaign}
           campaigns={campaigns}
+          counts={counts}
         />
       )}
     </div>

@@ -10,6 +10,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import FollowUpModal from '@/components/admin/FollowUpModal'
 
 export interface PartnerLead {
   id: string
@@ -22,6 +23,8 @@ export interface PartnerLead {
   event_ids: string | null
   message: string | null
   status: string | null
+  follow_up_note?: string | null
+  last_follow_up_at?: string | null
   created_at: string
   updated_at: string
   source?: string | null
@@ -47,14 +50,14 @@ export interface PartnersTableProps {
   tab: PartnerTab
   campaign: string | null
   campaigns: string[]
+  counts: Record<PartnerTab, number>
 }
 
 function formatDateTime(iso: string): string {
   try {
     return new Intl.DateTimeFormat('zh-CN', {
       day: '2-digit',
-      month: 'short',
-      year: 'numeric',
+      month: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
@@ -134,46 +137,67 @@ export function PartnersTable({
   tab,
   campaign,
   campaigns,
+  counts,
 }: PartnersTableProps) {
   const [rows, setRows] = useState<PartnerLead[]>(partners)
-  const [savingId, setSavingId] = useState<string | null>(null)
-  const [failedId, setFailedId] = useState<string | null>(null)
+  const [pending, setPending] = useState<{
+    id: string
+    status: string
+    label: string
+    title: string
+  } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [modalError, setModalError] = useState<string | null>(null)
 
   useEffect(() => {
     setRows(partners)
   }, [partners])
 
-  const setStatus = async (id: string, status: string) => {
-    setSavingId(id)
-    setFailedId(null)
+  const saveStatus = async (note: string) => {
+    if (!pending) return
+    setSaving(true)
+    setModalError(null)
     try {
-      const res = await fetch(`/api/admin/partners/${id}`, {
+      const res = await fetch(`/api/admin/partners/${pending.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status: pending.status, note }),
       })
       const json = (await res.json().catch(() => ({}))) as {
         success?: boolean
         status?: string
         error?: string
       }
-      if (!res.ok || !json.success) throw new Error(json.error || 'Update failed')
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || '更新失败，请重试。')
+      }
       setRows((prev) =>
         prev.map((r) =>
-          r.id === id ? { ...r, status: json.status ?? status } : r,
+          r.id === pending.id
+            ? {
+                ...r,
+                status: json.status ?? pending.status,
+                follow_up_note: note,
+                last_follow_up_at: new Date().toISOString(),
+              }
+            : r,
         ),
       )
-    } catch {
-      setFailedId(id)
+      setPending(null)
+    } catch (error) {
+      setModalError(
+        error instanceof Error ? error.message : '更新失败，请重试。',
+      )
     } finally {
-      setSavingId(null)
+      setSaving(false)
     }
   }
 
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
 
   return (
-    <div className="space-y-3">
+    <>
+      <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-uk-line">
         <div className="flex flex-wrap items-center gap-1">
           {(['gold', 'general', 'meta'] as const).map((key) => (
@@ -187,6 +211,9 @@ export function PartnersTable({
               }`}
             >
               {TAB_LABELS[key]}
+              <span className="ml-1.5 text-xs font-normal text-uk-slate">
+                {counts[key]}
+              </span>
             </a>
           ))}
         </div>
@@ -225,26 +252,25 @@ export function PartnersTable({
               : '暂无合作申请。'}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-uk-line bg-white">
-          <Table>
+        <div className="rounded-2xl border border-uk-line bg-white">
+          <Table className="table-fixed">
             <TableHeader>
               <TableRow>
-                <TableHead>时间</TableHead>
-                <TableHead>姓名</TableHead>
-                <TableHead>电话</TableHead>
-                <TableHead>公司</TableHead>
-                <TableHead>邮箱</TableHead>
-                <TableHead>合作类型</TableHead>
-                <TableHead>Campaign</TableHead>
-                <TableHead>广告</TableHead>
-                <TableHead className="max-w-[20rem]">简介</TableHead>
-                <TableHead>状态</TableHead>
+                <TableHead className="w-[7%] px-2">时间</TableHead>
+                <TableHead className="w-[8%] px-2">姓名</TableHead>
+                <TableHead className="w-[10%] px-2">电话</TableHead>
+                <TableHead className="w-[9%] px-2">公司</TableHead>
+                <TableHead className="w-[11%] px-2">邮箱</TableHead>
+                <TableHead className="w-[8%] px-2">合作类型</TableHead>
+                <TableHead className="w-[14%] px-2">Campaign</TableHead>
+                <TableHead className="w-[14%] px-2">广告</TableHead>
+                <TableHead className="w-[11%] px-2">简介</TableHead>
+                <TableHead className="w-[8%] px-2">状态</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((p) => {
                 const status = p.status || 'new'
-                const busy = savingId === p.id
                 const typeLabel =
                   tab === 'gold'
                     ? '金牌合作伙伴'
@@ -262,7 +288,7 @@ export function PartnersTable({
                     <TableCell className="whitespace-nowrap">
                       {formatDateTime(p.created_at)}
                     </TableCell>
-                    <TableCell className="font-cw-bold">
+                    <TableCell className="break-words font-cw-bold">
                       {p.full_name}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">
@@ -277,8 +303,8 @@ export function PartnersTable({
                         '-'
                       )}
                     </TableCell>
-                    <TableCell>{p.company || '-'}</TableCell>
-                    <TableCell>
+                    <TableCell className="break-words">{p.company || '-'}</TableCell>
+                    <TableCell className="break-all">
                       {isInvalidEmail(p.email) ? (
                         <span className="text-uk-slate">-</span>
                       ) : (
@@ -295,10 +321,10 @@ export function PartnersTable({
                         {typeLabel}
                       </Badge>
                     </TableCell>
-                    <TableCell className="max-w-[16rem] text-xs text-uk-navy">
+                    <TableCell className="break-words text-xs text-uk-navy">
                       {p.meta_campaign_name || p.meta_campaign_label || '-'}
                     </TableCell>
-                    <TableCell className="max-w-[18rem] text-xs leading-tight">
+                    <TableCell className="break-words text-xs leading-tight">
                       {adLabel ? (
                         <div className="space-y-0.5">
                           {adLabel.adset && (
@@ -312,7 +338,7 @@ export function PartnersTable({
                         p.tracking_code || '-'
                       )}
                     </TableCell>
-                    <TableCell className="max-w-[20rem]">
+                    <TableCell className="break-words align-top">
                       {raw.length === 0 ? (
                         <div className="line-clamp-4 whitespace-pre-line">
                           {p.message || '-'}
@@ -344,13 +370,32 @@ export function PartnersTable({
                           </dl>
                         </details>
                       )}
+                      {p.follow_up_note && (
+                        <p className="mt-2 border-t border-uk-line pt-2 text-xs leading-snug text-uk-slate">
+                          <span className="font-cw-bold text-uk-navy">
+                            跟进：
+                          </span>
+                          {p.follow_up_note}
+                        </p>
+                      )}
                     </TableCell>
                     <TableCell>
                       <select
                         value={status}
-                        disabled={busy}
-                        onChange={(e) => setStatus(p.id, e.target.value)}
-                        className={`h-8 rounded-md border bg-white px-2 text-xs text-uk-navy focus:border-uk-teal focus:outline-none disabled:opacity-50 ${
+                        disabled={saving}
+                        onChange={(e) => {
+                          const option = STATUS_OPTIONS.find(
+                            (candidate) => candidate.value === e.target.value,
+                          )
+                          setModalError(null)
+                          setPending({
+                            id: p.id,
+                            status: e.target.value,
+                            label: option?.label ?? e.target.value,
+                            title: p.full_name || p.email || p.id,
+                          })
+                        }}
+                        className={`h-8 w-full rounded-md border bg-white px-1 text-xs text-uk-navy focus:border-uk-teal focus:outline-none disabled:opacity-50 ${
                           status === 'attended'
                             ? 'border-uk-teal/60'
                             : 'border-uk-line'
@@ -362,11 +407,6 @@ export function PartnersTable({
                           </option>
                         ))}
                       </select>
-                      {failedId === p.id && (
-                        <p className="mt-1 text-[10px] text-red-600">
-                          更新失败
-                        </p>
-                      )}
                     </TableCell>
                   </TableRow>
                 )
@@ -407,6 +447,22 @@ export function PartnersTable({
           )}
         </div>
       </div>
-    </div>
+      </div>
+
+      {pending && (
+        <FollowUpModal
+          title={pending.title}
+          statusLabel={pending.label}
+          busy={saving}
+          error={modalError}
+          onCancel={() => {
+            if (saving) return
+            setPending(null)
+            setModalError(null)
+          }}
+          onSave={saveStatus}
+        />
+      )}
+    </>
   )
 }

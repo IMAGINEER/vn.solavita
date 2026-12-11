@@ -17,7 +17,7 @@ const LEAD_COLUMNS_CORE =
   'street, house_number, postal_code, city, ' +
   'region, house_type, roof_type, household_size, electricity_usage, ' +
   'devices, plan_token, country, status, source, attribution, ' +
-  'created_at, updated_at'
+  'follow_up_note, last_follow_up_at, created_at, updated_at'
 
 /**
  * Columns added by later migrations. PostgREST rejects the WHOLE
