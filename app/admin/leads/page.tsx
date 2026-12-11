@@ -16,7 +16,7 @@ const LEAD_COLUMNS_CORE =
   'id, salutation, first_name, last_name, email, phone, ' +
   'street, house_number, postal_code, city, ' +
   'region, house_type, roof_type, household_size, electricity_usage, ' +
-  'devices, plan_token, country, source, attribution, ' +
+  'devices, plan_token, country, status, source, attribution, ' +
   'created_at, updated_at'
 
 /**

@@ -87,6 +87,28 @@ function isGoldLead(p: PartnerLead): boolean {
   return (p.message ?? '').startsWith(GOLD_PREFIX)
 }
 
+/** Meta uses a placeholder address for phone-only leads. */
+function isInvalidEmail(email: string): boolean {
+  return email.toLowerCase().endsWith('@meta.invalid')
+}
+
+/** Original Meta field_data, preserved because form keys are dynamic. */
+function partnerRawEntries(
+  p: PartnerLead,
+): Array<{ key: string; value: string }> {
+  if (!Array.isArray(p.raw_field_data)) return []
+  return p.raw_field_data
+    .map((item) => {
+      const record = item as { name?: unknown; values?: unknown }
+      const key = typeof record.name === 'string' ? record.name : ''
+      const values = Array.isArray(record.values)
+        ? record.values.map(String).join(', ')
+        : ''
+      return { key, value: values }
+    })
+    .filter((entry) => entry.key && entry.value.trim())
+}
+
 /**
  * Which conferences a lead registered for.
  *
@@ -290,12 +312,16 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
                     </TableCell>
                     <TableCell>{p.company || '-'}</TableCell>
                     <TableCell>
-                      <a
-                        href={`mailto:${p.email}`}
-                        className="text-uk-teal-dark hover:underline"
-                      >
-                        {p.email}
-                      </a>
+                      {isInvalidEmail(p.email) ? (
+                        <span className="text-uk-slate">-</span>
+                      ) : (
+                        <a
+                          href={`mailto:${p.email}`}
+                          className="text-uk-teal-dark hover:underline"
+                        >
+                          {p.email}
+                        </a>
+                      )}
                     </TableCell>
                     <TableCell>
                       <Badge variant={TRACK_VARIANT[p.partner_track] ?? 'outline'}>
@@ -321,12 +347,43 @@ export function PartnersTable({ partners }: { partners: PartnerLead[] }) {
                       {p.tracking_code || '-'}
                     </TableCell>
                     <TableCell className="max-w-[20rem]">
-                      <div
-                        className="line-clamp-4 whitespace-pre-line"
-                        title={p.message ?? ''}
-                      >
-                        {p.message || '-'}
-                      </div>
+                      {(() => {
+                        const raw = partnerRawEntries(p)
+                        if (raw.length === 0) {
+                          return (
+                            <div className="line-clamp-4 whitespace-pre-line">
+                              {p.message || '-'}
+                            </div>
+                          )
+                        }
+                        return (
+                          <details>
+                            <summary className="cursor-pointer">
+                              <div
+                                className="line-clamp-4 whitespace-pre-line"
+                                title={p.message ?? ''}
+                              >
+                                {p.message || '-'}
+                              </div>
+                              <span className="mt-1 inline-block text-[10px] font-cw-bold text-uk-teal-dark">
+                                原始表单（{raw.length} 项）
+                              </span>
+                            </summary>
+                            <dl className="mt-2 space-y-1 border-t border-uk-line pt-2 text-xs">
+                              {raw.map((entry) => (
+                                <div key={entry.key} className="flex gap-1.5">
+                                  <dt className="shrink-0 text-uk-slate">
+                                    {entry.key}:
+                                  </dt>
+                                  <dd className="break-words text-uk-navy">
+                                    {entry.value}
+                                  </dd>
+                                </div>
+                              ))}
+                            </dl>
+                          </details>
+                        )
+                      })()}
                     </TableCell>
                     <TableCell>
                       {/* Follow-up state lives in one dropdown: it shows

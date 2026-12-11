@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import {
   Table,
   TableBody,
@@ -8,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { Badge, type BadgeVariant } from '@/components/ui/badge'
+import { Badge } from '@/components/ui/badge'
 import {
   House,
   Triangle,
@@ -16,14 +17,7 @@ import {
   Zap,
   Plug,
   Building2,
-  ExternalLink,
 } from 'lucide-react'
-import {
-  recommendPlan,
-  getPlan,
-  type ConsultationInput,
-  type ConsumptionTier,
-} from '@/app/my-plan/_lib/calc'
 
 export interface ConsultationLead {
   id: string
@@ -49,6 +43,8 @@ export interface ConsultationLead {
   business_profile: string | null
   plan_token: string | null
   country: string | null
+  /** Follow-up state. `new` is the DB default. */
+  status?: string | null
   /**
    * Where the row came from. `meta_instant_form` marks the customer
    * lead-gen branch; website form rows leave it NULL.
@@ -58,8 +54,6 @@ export interface ConsultationLead {
   attribution?: unknown
   created_at: string
   updated_at: string
-  // Plan lifecycle - see migration 20260902000000_consultation_plan_lifecycle.sql.
-  // All nullable: NULL means the signal hasn't fired yet.
   plan_sent_at: string | null
   plan_provider_id: string | null
   plan_first_opened_at: string | null
@@ -67,49 +61,15 @@ export interface ConsultationLead {
   plan_confirmed_at: string | null
 }
 
-/**
- * Derived 4-state Plan lifecycle. Order matters - the most advanced state
- * wins. Computed in JSX (not stored in DB) so the timestamps stay the
- * single source of truth.
- */
-type PlanStatus =
-  | 'not_sent'
-  | 'sent_unopened'
-  | 'sent_opened_unconfirmed'
-  | 'sent_opened_confirmed'
-
-function computePlanStatus(l: ConsultationLead): PlanStatus {
-  if (l.plan_confirmed_at) return 'sent_opened_confirmed'
-  if (l.plan_first_opened_at) return 'sent_opened_unconfirmed'
-  if (l.plan_sent_at) return 'sent_unopened'
-  return 'not_sent'
-}
-
-const PLAN_STATUS_VARIANT: Record<PlanStatus, BadgeVariant> = {
-  not_sent: 'muted',                  // gray
-  sent_unopened: 'outline',           // white teal border - email in flight
-  sent_opened_unconfirmed: 'default', // teal-dark filled - engaged, no reply yet
-  sent_opened_confirmed: 'success',   // emerald - terminal / handed to sales
-}
-
-const PLAN_STATUS_LABEL: Record<PlanStatus, string> = {
-  not_sent: '方案：未发送',
-  sent_unopened: '方案：已发送',
-  sent_opened_unconfirmed: '方案：已打开',
-  sent_opened_confirmed: '方案：已确认',
-}
-
-const PLAN_STATUS_TOOLTIP: Record<PlanStatus, string> = {
-  not_sent: '尚未发送任何邮件（或 Resend webhook 未配置）。',
-  sent_unopened: '邮件已发送，客户尚未进入 /my-plan。',
-  sent_opened_unconfirmed: '客户已进入 /my-plan，尚未点击“联系专家”。',
-  sent_opened_confirmed: '客户已点击“联系专家”，需要继续跟进。',
-}
+const STATUS_OPTIONS = [
+  { value: 'new', label: '未联系' },
+  { value: 'contacted', label: '已联系' },
+  { value: 'quoted', label: '已报价' },
+  { value: 'won', label: '已成交' },
+  { value: 'lost', label: '已流失' },
+] as const
 
 function formatDateTime(iso: string): string {
-  // zh-CN short: "8月31日 14:23" - drops the year because admin
-  // scans recent leads in the current year; saves ~20px in the
-  // narrow Time column. Falls back to the raw ISO if Intl fails.
   try {
     return new Intl.DateTimeFormat('zh-CN', {
       day: '2-digit',
@@ -124,10 +84,6 @@ function formatDateTime(iso: string): string {
   }
 }
 
-// True when a row was UPDATEd after INSERT - i.e. a customer re-submitted
-// the consultation form. ISO-8601 strings compare lexicographically the
-// same as chronologically, so `updated_at > created_at` is correct
-// without parsing.
 function wasResubmitted(l: ConsultationLead): boolean {
   return l.updated_at > l.created_at
 }
@@ -141,61 +97,39 @@ function metaCampaignLabel(l: ConsultationLead): string | null {
     : null
 }
 
-/** Comma-separated `devices` string → trimmed ID array. Mirrors the
- *  helper in `lib/my-plan/adapter.ts`; duplicated here so we don't pull
- *  the whole adapter module just for one CSV split. */
-function parseDevices(csv: string | null): Array<string> {
-  if (!csv) return []
-  return csv.split(',').map((s) => s.trim()).filter(Boolean)
+/** Meta's placeholder address for phone-only leads. */
+function isInvalidEmail(email: string): boolean {
+  return email.toLowerCase().endsWith('@meta.invalid')
 }
 
-/** Defensive defaults - match `lib/my-plan/adapter.ts` so an admin row
- *  with missing columns falls back to the same plan the customer would
- *  have seen when they opened /my-plan. */
-const DEFAULT_HOUSEHOLD_SIZE: ConsultationInput['householdSize'] = '3'
-const DEFAULT_USAGE: ConsumptionTier = 'medium'
-/** Fallback region for rows with a NULL region column. Matches
- *  `lib/my-plan/adapter.ts` - the VN form no longer collects a
- *  region, so most rows land here. */
-const DEFAULT_REGION = 'Việt Nam'
+/** Original form answers, exactly as Meta named the questions. */
+function metaRawEntries(
+  l: ConsultationLead,
+): Array<{ key: string; value: string }> {
+  if (!l.attribution || typeof l.attribution !== 'object') return []
+  const meta = (l.attribution as { meta?: { raw?: unknown } }).meta
+  if (!meta?.raw || typeof meta.raw !== 'object') return []
 
-/** Run the recommendation engine client-side (same call as
- *  MyPlanClient) so the Plan column shows the actual bundle
- *  (LITE Essential Backup / HOME Standard / HOME High-spec /
- *  BUSINESS Entry 3-Phase / BUSINESS Standard 3-Phase / BUSINESS
- *  Flagship 3-Phase). The catalogue is pure - no
- *  I/O, no React hooks - so importing it into a 'use client' component
- *  is safe. */
-function resolvePlanName(l: ConsultationLead): string {
-  const consultation: ConsultationInput = {
-    householdSize: (l.household_size ?? DEFAULT_HOUSEHOLD_SIZE) as ConsultationInput['householdSize'],
-    electricityUsage: (l.electricity_usage ?? DEFAULT_USAGE) as ConsumptionTier,
-    devices: parseDevices(l.devices),
-    region: l.region ?? DEFAULT_REGION,
-    // Legacy Step-3 fields from the calculator input type - older
-    // leads may have NULL here, default to 'unknown' so the
-    // recommendation engine still resolves a plan.
-    generatorFrequency: 'unknown',
-    fuelBudgetNgn: 'unknown',
-    backupNeeds: [],
-  }
-  return getPlan(recommendPlan(consultation)).name
+  return Object.entries(meta.raw as Record<string, unknown>)
+    .filter(([key]) => key !== 'inbox_url')
+    .map(([key, value]) => ({
+      key,
+      value: Array.isArray(value) ? value.join(', ') : String(value ?? ''),
+    }))
+    .filter((entry) => entry.value.trim() !== '')
 }
 
-// Merged "Home Details" cell. Each attribute that has a value renders
-// on its own line (icon + short label + value) so empty attributes
-// don't bloat the row. Order matches the original consultation form
-// sections - top-down: type, roof, household, usage, devices.
+// Website-form details, used when there is no Meta raw payload.
 const HOME_DETAIL_ITEMS: ReadonlyArray<{
   key: keyof ConsultationLead
   icon: typeof House
   label: string
 }> = [
-  { key: 'house_type',        icon: House,    label: '房屋类型' },
-  { key: 'roof_type',         icon: Triangle, label: '屋顶' },
-  { key: 'household_size',    icon: Users,    label: '人数' },
-  { key: 'electricity_usage', icon: Zap,      label: '用电量' },
-  { key: 'devices',           icon: Plug,     label: '设备' },
+  { key: 'house_type', icon: House, label: '房屋类型' },
+  { key: 'roof_type', icon: Triangle, label: '屋顶' },
+  { key: 'household_size', icon: Users, label: '人数' },
+  { key: 'electricity_usage', icon: Zap, label: '用电量' },
+  { key: 'devices', icon: Plug, label: '设备' },
 ]
 
 function HomeDetailsCell({ lead }: { lead: ConsultationLead }) {
@@ -209,7 +143,7 @@ function HomeDetailsCell({ lead }: { lead: ConsultationLead }) {
         <li key={key} className="flex items-center gap-2 text-sm leading-tight">
           <span title={label} className="inline-flex shrink-0 cursor-default">
             <Icon
-              className="size-3.5 text-uk-slate shrink-0"
+              className="size-3.5 shrink-0 text-uk-slate"
               strokeWidth={1.75}
               aria-hidden
             />
@@ -217,21 +151,19 @@ function HomeDetailsCell({ lead }: { lead: ConsultationLead }) {
           <span className="text-uk-navy">{lead[key] as string}</span>
         </li>
       ))}
-      {/* Business (C&I) profile from /solutions/business-solar — the
-          energy profile the visitor filled in before the enquiry. */}
       {lead.business_profile && (
         <li className="flex items-start gap-2 text-sm leading-tight">
           <span
             title="企业档案"
-            className="inline-flex shrink-0 cursor-default mt-0.5"
+            className="mt-0.5 inline-flex shrink-0 cursor-default"
           >
             <Building2
-              className="size-3.5 text-uk-slate shrink-0"
+              className="size-3.5 shrink-0 text-uk-slate"
               strokeWidth={1.75}
               aria-hidden
             />
           </span>
-          <span className="text-uk-navy break-words">
+          <span className="break-words text-uk-navy">
             {lead.business_profile}
           </span>
         </li>
@@ -240,17 +172,88 @@ function HomeDetailsCell({ lead }: { lead: ConsultationLead }) {
   )
 }
 
+/**
+ * Customer leads from a Meta Instant Form show the original question
+ * keys and answers (the sheet's real headers), not our normalised IDs.
+ * Website leads keep the familiar house-detail icons.
+ */
+function DetailsCell({ lead }: { lead: ConsultationLead }) {
+  const raw = metaRawEntries(lead)
+
+  if (lead.source !== 'meta_instant_form' || raw.length === 0) {
+    return <HomeDetailsCell lead={lead} />
+  }
+
+  const preview = raw.slice(0, 4)
+
+  return (
+    <div className="max-w-[24rem] space-y-1 text-xs leading-tight">
+      {preview.map((entry) => (
+        <div key={entry.key} className="flex gap-1.5">
+          <span className="shrink-0 text-uk-slate">{entry.key}:</span>
+          <span className="break-words text-uk-navy">{entry.value}</span>
+        </div>
+      ))}
+      {raw.length > preview.length && (
+        <details className="pt-0.5">
+          <summary className="cursor-pointer font-cw-bold text-uk-teal-dark">
+            展开全部（{raw.length}）
+          </summary>
+          <div className="mt-1 space-y-1">
+            {raw.slice(preview.length).map((entry) => (
+              <div key={entry.key} className="flex gap-1.5">
+                <span className="shrink-0 text-uk-slate">{entry.key}:</span>
+                <span className="break-words text-uk-navy">{entry.value}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  )
+}
+
 export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
-  if (leads.length === 0) {
+  const [rows, setRows] = useState(leads)
+  const [savingId, setSavingId] = useState<string | null>(null)
+  const [failedId, setFailedId] = useState<string | null>(null)
+
+  const setStatus = async (id: string, status: string) => {
+    setSavingId(id)
+    setFailedId(null)
+    try {
+      const res = await fetch(`/api/admin/leads/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      })
+      const json = (await res.json().catch(() => ({}))) as {
+        success?: boolean
+        status?: string
+      }
+      if (!res.ok || !json.success) throw new Error('Update failed')
+      setRows((prev) =>
+        prev.map((row) =>
+          row.id === id ? { ...row, status: json.status ?? status } : row,
+        ),
+      )
+    } catch {
+      setFailedId(id)
+    } finally {
+      setSavingId(null)
+    }
+  }
+
+  if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-uk-line bg-white p-12 text-center text-uk-slate text-sm">
+      <div className="rounded-2xl border border-uk-line bg-white p-12 text-center text-sm text-uk-slate">
         暂无潜在客户。
       </div>
     )
   }
 
   return (
-    <div className="rounded-2xl border border-uk-line bg-white overflow-x-auto">
+    <div className="overflow-x-auto rounded-2xl border border-uk-line bg-white">
       <Table>
         <TableHeader>
           <TableRow>
@@ -259,24 +262,28 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
             <TableHead>邮箱</TableHead>
             <TableHead>电话</TableHead>
             <TableHead>城市</TableHead>
-            <TableHead>房屋详情</TableHead>
-            <TableHead>推荐方案</TableHead>
+            <TableHead>详情</TableHead>
+            <TableHead>状态</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {leads.map((l) => {
+          {rows.map((l) => {
             const name = [l.salutation, l.first_name, l.last_name]
               .filter(Boolean)
               .join(' ')
-            const planStatus = computePlanStatus(l)
-            const planName = resolvePlanName(l)
+            const status = l.status || 'new'
+            const busy = savingId === l.id
+            const invalidEmail = isInvalidEmail(l.email)
             return (
               <TableRow key={l.id}>
                 <TableCell className="whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
                     <span>{formatDateTime(l.updated_at)}</span>
                     {wasResubmitted(l) && (
-                      <Badge variant="muted" title="重新提交（updated_at > created_at）">
+                      <Badge
+                        variant="muted"
+                        title="重新提交（updated_at > created_at）"
+                      >
                         U
                       </Badge>
                     )}
@@ -295,42 +302,40 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                 </TableCell>
                 <TableCell>{name || '-'}</TableCell>
                 <TableCell>
-                  <a
-                    href={`mailto:${l.email}`}
-                    className="text-uk-teal-dark hover:underline"
-                  >
-                    {l.email}
-                  </a>
+                  {invalidEmail ? (
+                    <span className="text-uk-slate">-</span>
+                  ) : (
+                    <a
+                      href={`mailto:${l.email}`}
+                      className="text-uk-teal-dark hover:underline"
+                    >
+                      {l.email}
+                    </a>
+                  )}
                 </TableCell>
                 <TableCell>{l.phone || '-'}</TableCell>
                 <TableCell title={l.city || l.region || undefined}>
                   {l.city || l.region || '-'}
                 </TableCell>
-                <TableCell><HomeDetailsCell lead={l} /></TableCell>
                 <TableCell>
-                  <div className="flex flex-col items-start gap-1">
-                    <Badge
-                      variant={PLAN_STATUS_VARIANT[planStatus]}
-                      title={PLAN_STATUS_TOOLTIP[planStatus]}
-                    >
-                      {PLAN_STATUS_LABEL[planStatus]}
-                    </Badge>
-                    {l.plan_token ? (
-                      <a
-                        href={`/my-plan?id=${l.plan_token}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-cw-bold text-uk-teal-dark hover:underline leading-tight"
-                      >
-                        {planName}
-                        <ExternalLink className="size-3" strokeWidth={1.75} aria-hidden />
-                      </a>
-                    ) : (
-                      <span className="text-xs font-cw-bold text-uk-navy leading-tight">
-                        {planName}
-                      </span>
-                    )}
-                  </div>
+                  <DetailsCell lead={l} />
+                </TableCell>
+                <TableCell>
+                  <select
+                    value={status}
+                    disabled={busy}
+                    onChange={(e) => setStatus(l.id, e.target.value)}
+                    className="h-8 rounded-md border border-uk-line bg-white px-2 text-xs text-uk-navy focus:border-uk-teal focus:outline-none disabled:opacity-50"
+                  >
+                    {STATUS_OPTIONS.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  {failedId === l.id && (
+                    <p className="mt-1 text-[10px] text-red-600">更新失败</p>
+                  )}
                 </TableCell>
               </TableRow>
             )
