@@ -642,6 +642,10 @@ export async function saveMetaLead(
 
   const route = routeMetaLead(context, parsed)
   const now = new Date().toISOString()
+  const metaCreatedAt =
+    payload.created_time && !Number.isNaN(Date.parse(payload.created_time))
+      ? new Date(payload.created_time).toISOString()
+      : now
   const email =
     parsed.email?.slice(0, 255) ??
     `meta+${context.leadgenId.replace(/[^0-9A-Za-z]/g, '')}@meta.invalid`
@@ -681,6 +685,7 @@ export async function saveMetaLead(
       consent: true,
       consent_at: now,
       consent_version: PRIVACY_POLICY_VERSION,
+      meta_created_at: metaCreatedAt,
       updated_at: now,
     }
 
@@ -764,6 +769,7 @@ export async function saveMetaLead(
     privacy_consent_at: now,
     consent_version: PRIVACY_POLICY_VERSION,
     marketing_consent: parsed.marketingConsent,
+    meta_created_at: metaCreatedAt,
     updated_at: now,
   }
 

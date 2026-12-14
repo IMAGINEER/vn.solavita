@@ -18,7 +18,7 @@ const COLUMNS =
   'source, meta_lead_id, meta_form_id, meta_campaign_id, ' +
   'meta_campaign_name, meta_campaign_label, meta_ad_id, meta_adset_id, ' +
   'meta_adset_name, meta_ad_name, raw_field_data, ' +
-  'follow_up_note, last_follow_up_at'
+  'follow_up_note, last_follow_up_at, meta_created_at'
 
 function readParam(
   value: string | string[] | undefined,

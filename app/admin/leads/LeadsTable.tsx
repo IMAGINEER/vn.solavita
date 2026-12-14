@@ -56,6 +56,7 @@ export interface ConsultationLead {
   /** Latest communication record / note. */
   follow_up_note?: string | null
   last_follow_up_at?: string | null
+  meta_created_at?: string | null
   created_at: string
   updated_at: string
   plan_sent_at: string | null
@@ -75,14 +76,16 @@ const STATUS_OPTIONS = [
 
 function formatDateTime(iso: string): string {
   try {
-    return new Intl.DateTimeFormat('zh-CN', {
+    const parts = new Intl.DateTimeFormat('en-GB', {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
       hour12: false,
       timeZone: 'Asia/Ho_Chi_Minh',
-    }).format(new Date(iso))
+    }).formatToParts(new Date(iso))
+    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+    return `${get('day')}/${get('month')} ${get('hour')}:${get('minute')}`
   } catch {
     return iso
   }
@@ -99,6 +102,13 @@ function metaCampaignLabel(l: ConsultationLead): string | null {
   return typeof meta?.campaign_label === 'string'
     ? meta.campaign_label
     : null
+}
+
+/** Original Meta lead time, stored in attribution for backfilled rows. */
+function metaCreatedAt(l: ConsultationLead): string | null {
+  if (!l.attribution || typeof l.attribution !== 'object') return null
+  const meta = (l.attribution as { meta?: { created_time?: unknown } }).meta
+  return typeof meta?.created_time === 'string' ? meta.created_time : null
 }
 
 /** Meta's placeholder address for phone-only leads. */
@@ -314,7 +324,13 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
               <TableRow key={l.id}>
                 <TableCell className="whitespace-nowrap">
                   <div className="flex items-center gap-1.5">
-                    <span>{formatDateTime(l.updated_at)}</span>
+                    <span>
+                      {formatDateTime(
+                        l.meta_created_at ??
+                          metaCreatedAt(l) ??
+                          l.created_at,
+                      )}
+                    </span>
                     {wasResubmitted(l) && (
                       <Badge
                         variant="muted"
