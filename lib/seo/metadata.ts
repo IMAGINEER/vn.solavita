@@ -20,6 +20,7 @@ import {
   absoluteUrl,
   appendSiteTitle,
 } from './site'
+import { alternatesFor } from './alternates'
 
 /** The object form of `Metadata['robots']` — a plain robots directive. */
 type RobotsDirective = Exclude<Metadata['robots'], string | null | undefined>
@@ -62,7 +63,7 @@ export function buildIndexMetadata(opts: BuildIndexOpts): Metadata {
   return {
     title: opts.title,
     description,
-    alternates: { canonical: absoluteUrl(path) },
+    alternates: alternatesFor(SITE_URL, path),
     openGraph: {
       type: 'website',
       title: opts.title,
@@ -96,7 +97,7 @@ export function buildCategoryMetadata(category: BlogCategory): Metadata {
   return {
     title,
     description,
-    alternates: { canonical: absoluteUrl(path) },
+    alternates: alternatesFor(SITE_URL, path),
     openGraph: {
       type: 'website',
       title,
@@ -140,7 +141,7 @@ export function buildPostMetadata({ post, categorySlug }: BuildPostOpts): Metada
     // adds the brand suffix exactly once.
     title: post.title,
     description,
-    alternates: { canonical },
+    alternates: alternatesFor(SITE_URL, path),
     // Tags double as SEO keywords. Next.js emits `<meta name="keywords">`
     // from a non-empty string[]. When the post has no tags we omit the
     // field so the page inherits the site-wide keywords from
@@ -217,6 +218,15 @@ export interface BuildPageOpts {
    * would advertise the wrong aspect ratio to crawlers. */
   ogImage?: string
   ogImageAlt?: string
+  /**
+   * Emit the canonical only, no `alternates.languages`.
+   *
+   * Next's metadata resolver collapses `https://other-site.com/` to its
+   * origin and drops the trailing slash on a cross-domain root URL, so
+   * the homepage renders its seven `<link>` tags itself (React 19 hoists
+   * them into `<head>`). See app/page.tsx.
+   */
+  manualHreflang?: boolean
 }
 
 export function buildPageMetadata(opts: BuildPageOpts): Metadata {
@@ -227,7 +237,9 @@ export function buildPageMetadata(opts: BuildPageOpts): Metadata {
   return {
     title: opts.title,
     description,
-    alternates: { canonical: absoluteUrl(opts.path) },
+    alternates: opts.manualHreflang
+      ? { canonical: absoluteUrl(opts.path) }
+      : alternatesFor(SITE_URL, opts.path),
     robots: siteRobots(
       opts.index === false
         ? // A page that explicitly opts out stays opted out even when

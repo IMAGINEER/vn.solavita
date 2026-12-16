@@ -3,6 +3,7 @@ import './globals.css'
 import ClientOnlyCookieConsent from '@/components/ClientOnlyCookieConsent'
 import GoogleAnalyticsConsent from '@/components/GoogleAnalyticsConsent'
 import JsonLd from '@/components/seo/JsonLd'
+import AttributionCapture from '@/components/AttributionCapture'
 import { SITE_URL, SITE_INDEXING_ENABLED, absoluteUrl } from '@/lib/seo/site'
 import {
   organizationJsonLd,
@@ -27,40 +28,13 @@ export const metadata: Metadata = {
   // builds its own metadata applies the same switch, because a
   // page-level `robots` replaces the inherited one.
   robots: { index: SITE_INDEXING_ENABLED, follow: SITE_INDEXING_ENABLED },
-  alternates: {
-    languages: {
-      'vi-VN': 'https://vn.solavita.com',
-      // Sibling hosts.
-      //
-      // These were the apex domains `solavita.uk` / `solavita.de`,
-      // inherited from the NG build (NG's layout.tsx has the same
-      // two values). Every other place in this codebase that links to
-      // a sister site — the footer country directory in
-      // `lib/data/footer-sites.ts` and `public/js/geo-redirect.js` —
-      // uses the SUBDOMAIN form, so the hreflang entries pointed at
-      // different hosts than the ones the site actually sends visitors
-      // to. A hreflang that points at a redirect is treated as
-      // invalid, so the two forms have to agree; this now matches the
-      // footer's form.
-      //
-      // TODO(launch): confirm both hosts resolve before re-enabling
-      // indexing — this pair is the last thing to check. Inert today,
-      // because the whole site is `noindex` (see SITE_INDEXING_ENABLED
-      // in lib/seo/site.ts).
-      'en-GB': 'https://uk.solavita.com',
-      'de-DE': 'https://de.solavita.com',
-    },
-  },
-  // Deliberately NO `alternates.canonical` here. Every page exports its
-  // own canonical via `buildPageMetadata()`. A root-level canonical
-  // propagates to every child page (this was the Phase 1 P0-1 root
-  // cause) - the whole site canonicalised to `/`.
-  //
-  // Cross-domain alternates for the SKYWORTH Group family of sites.
-  // Google treats these as `hreflang`-style language alternates that
-  // associate regional sites for the same brand. The vi-VN entry points
-  // at this site; the en-GB (`uk`) and de-DE (`de`) sibling sites are
-  // also declared. Any future country site extends this list.
+  // Deliberately NO root-level `alternates` here. Every page exports
+  // its own canonical + hreflang via `buildPageMetadata()` (which reads
+  // the shared table in lib/seo/alternates.ts). A root-level canonical
+  // propagates to every child that does not define one (the 404 page,
+  // /admin, /my-plan) and canonicalises it to `/` - the Phase 1 P0-1
+  // root cause. A root-level `languages` map is equally wrong: hreflang
+  // must describe the page's own route, not the homepage's.
   //
   // Site-wide OG defaults. Page-level `buildPageMetadata()` overrides
   // these with the page's hero asset. Twitter card is `summary_large_image`
@@ -137,6 +111,8 @@ export default function RootLayout({
       </head>
       <body className="antialiased" suppressHydrationWarning>
         {children}
+        {/* Snapshots utm_* / click ids on first render (sessionStorage). */}
+        <AttributionCapture />
         <ClientOnlyCookieConsent />
         {/*
           GA4 fires only after the user accepts "analytics" cookies.

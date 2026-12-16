@@ -4,6 +4,7 @@ import { consultationConfirmationEmail } from '@/lib/emails/consultation-confirm
 import { sendEmail } from '@/lib/emails/send'
 import { PRIVACY_POLICY_VERSION } from '@/lib/privacy'
 import { clientIp, rateLimit } from '@/lib/rate-limit'
+import { sanitizeAttribution } from '@/lib/attribution'
 
 /**
  * Base URL used to build the personalised /my-plan link baked into the
@@ -49,7 +50,11 @@ export async function POST(request: Request) {
       // `business_profile` (see migration
       // 20261110000000_vn_consultation_business_profile.sql).
       interestedProduct,
+      // Campaign attribution from the client (whitelisted keys only).
+      attribution: rawAttribution,
     } = body
+
+    const attribution = sanitizeAttribution(rawAttribution)
 
     // Basic server-side validation. The VN form has 5 steps:
     // solution → site/property → household+usage → roof → contact.
@@ -167,6 +172,8 @@ export async function POST(request: Request) {
       privacy_consent: true,
       privacy_consent_at: new Date().toISOString(),
       consent_version: PRIVACY_POLICY_VERSION,
+      // Lead source — campaign parameters captured on the landing page.
+      ...(attribution ? { attribution } : {}),
     }
 
     // Always INSERT. The previous email-based UPDATE let an
@@ -203,8 +210,10 @@ export async function POST(request: Request) {
         privacy_consent: _privacyConsent,
         privacy_consent_at: _privacyConsentAt,
         consent_version: _consentVersion,
+        attribution: _attribution,
         ...legacyPayload
       } = payload
+      void _attribution
       console.warn(
         '[/api/consultation] consent columns missing — retrying without consent evidence. Apply supabase/migrations/20261130000000_vn_consent_evidence.sql',
       )

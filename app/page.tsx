@@ -20,21 +20,16 @@ export const metadata = {
     ogImage: '/images/og-home.jpg',
     ogImageAlt:
       'Solavita Việt Nam - tấm pin mặt trời và pin lưu trữ cho hộ gia đình và doanh nghiệp',
+    // The seven-entry homepage cluster is rendered as literal <link>
+    // tags below (React 19 hoists them into <head>) so every URL keeps
+    // its trailing slash; Next's metadata resolver drops it on a
+    // cross-domain root URL.
+    manualHreflang: true,
   }),
-  // Regional editions of the SAME page. Only the homepage carries a
-  // hreflang cluster - inner pages have no country equivalents. The
-  // cluster is only honoured when every URL lists the others back.
-  alternates: {
-    canonical: 'https://vn.solavita.com/',
-    languages: {
-      'vi-VN': 'https://vn.solavita.com/',
-      'en-GB': 'https://uk.solavita.com/',
-      'de-DE': 'https://de.solavita.com/',
-      'it-IT': 'https://it.solavita.com/',
-      'en-NG': 'https://ng.solavita.com/',
-      'x-default': 'https://www.solavita.com/',
-    },
-  },
+  // No explicit `alternates` override: `buildPageMetadata()` emits the
+  // seven-entry homepage cluster (x-default, en, de-DE, en-GB, it-IT,
+  // vi-VN, en-NG) and the self-canonical from the shared table in
+  // lib/seo/alternates.ts. Every sibling site carries the same table.
 }
 
 const HOME_FAQS = [
@@ -63,6 +58,15 @@ const HOME_FAQS = [
 export default function Page() {
   return (
     <>
+      {/* Homepage hreflang cluster — literal tags so every URL keeps its
+          trailing slash (see `manualHreflang` in buildPageMetadata). */}
+      <link rel="alternate" hrefLang="x-default" href="https://www.solavita.com/" />
+      <link rel="alternate" hrefLang="en" href="https://www.solavita.com/" />
+      <link rel="alternate" hrefLang="de-DE" href="https://de.solavita.com/" />
+      <link rel="alternate" hrefLang="en-GB" href="https://uk.solavita.com/" />
+      <link rel="alternate" hrefLang="it-IT" href="https://it.solavita.com/" />
+      <link rel="alternate" hrefLang="vi-VN" href="https://vn.solavita.com/" />
+      <link rel="alternate" hrefLang="en-NG" href="https://ng.solavita.com/" />
       <JsonLd
         data={[
           webPageJsonLd({

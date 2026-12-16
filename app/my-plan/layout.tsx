@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { SITE_URL } from '@/lib/seo/site'
+import { alternatesFor } from '@/lib/seo/alternates'
 
 /**
  * `/my-plan` renders one visitor's own plan — their address, their
@@ -16,6 +18,8 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Kế hoạch của bạn',
   robots: { index: false, follow: false, nocache: true },
+  // Self-canonical, query string dropped (the `?id=` token is private).
+  alternates: alternatesFor(SITE_URL, '/my-plan'),
   // The page URL carries the private plan token. Never send it as a
   // referrer to outbound links (social icons, third-party sites).
   other: { referrer: 'no-referrer' },

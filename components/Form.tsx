@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Check, ChevronLeft, ChevronRight, Loader2, BadgeCheck } from 'lucide-react';
 import type { FormData } from '@/lib/form-types';
+import { getLeadAttribution } from '@/lib/attribution';
 
 // ============ PERSON ICONS ============
 const PersonIcon = ({ count }: { count: number }) => (
@@ -715,9 +716,13 @@ const Form: React.FC<{
     // /api/consultation). When the host supplies a `submitPayload`
     // builder, we use that instead - /my-plan does this to send a
     // slim, no-PII body to /api/consultation/update.
-    const body = submitPayload
+    // Campaign parameters (?lp / utm_* / click ids) plus the landing and
+  // submitting pages. Custom payloads (/my-plan edits) do not need it.
+  const attribution = getLeadAttribution();
+  const body = submitPayload
       ? submitPayload(formData)
       : {
+          ...(attribution ? { attribution } : {}),
           // Step 1
           solutionType: formData.solutionType,
           // Step 2

@@ -19,6 +19,12 @@ import {
   Plug,
   Building2,
 } from 'lucide-react'
+import {
+  classifySource,
+  sanitizeAttribution,
+  type LeadAttribution,
+  type SourceKind,
+} from '@/lib/attribution'
 
 export interface ConsultationLead {
   id: string
@@ -239,6 +245,93 @@ function DetailsCell({ lead }: { lead: ConsultationLead }) {
   )
 }
 
+/** Attribution arrives as jsonb (object); tolerate a JSON string too. */
+function readAttribution(value: unknown): LeadAttribution | null {
+  if (!value) return null
+  if (typeof value === 'string') {
+    try {
+      return sanitizeAttribution(JSON.parse(value))
+    } catch {
+      return null
+    }
+  }
+  return sanitizeAttribution(value)
+}
+
+const SOURCE_BADGE: Record<SourceKind, { label: string; className: string }> = {
+  google: { label: 'Google Ads', className: 'bg-blue-50 text-blue-700 border-blue-200' },
+  'google-organic': { label: 'Google organic', className: 'bg-green-50 text-green-700 border-green-200' },
+  chatgpt: { label: 'ChatGPT', className: 'bg-violet-50 text-violet-700 border-violet-200' },
+  facebook: { label: 'Facebook Ads', className: 'bg-indigo-50 text-indigo-700 border-indigo-200' },
+  campaign: { label: 'Campaign', className: 'bg-amber-50 text-amber-700 border-amber-200' },
+  referral: { label: 'Referral', className: 'bg-uk-line/40 text-uk-slate border-transparent' },
+  browser: { label: 'Browser', className: 'bg-uk-line/40 text-uk-slate border-transparent' },
+  direct: { label: 'Direct', className: 'bg-uk-line/40 text-uk-slate border-transparent' },
+}
+
+function safeHost(url: string): string {
+  try {
+    return new URL(url).host
+  } catch {
+    return url
+  }
+}
+
+/** Friendly name for an app referrer / web host shown under the badge. */
+function referrerLabel(referrer: string): string {
+  const value = referrer.toLowerCase()
+  if (value.includes('com.google.android.googlequicksearchbox')) return 'Google App'
+  if (value.includes('com.android.chrome')) return 'Chrome'
+  if (value.includes('com.facebook.katana')) return 'Facebook App'
+  if (value.includes('com.instagram.android')) return 'Instagram'
+  if (value.includes('com.google.android.gm')) return 'Gmail'
+  return safeHost(referrer)
+}
+
+/** Source badge + campaign/referrer line; full parameters in the tooltip. */
+function SourceCell({ lead }: { lead: ConsultationLead }) {
+  // Meta Instant Form rows carry their own `meta` payload (campaign ids,
+  // raw answers) rather than the flat UTM shape this cell classifies.
+  if (lead.source === 'meta_instant_form') {
+    const label = metaCampaignLabel(lead)
+    return (
+      <Badge variant="outline" title={label ?? 'Meta Instant Form'}>
+        Meta{label ? ` · ${label.slice(0, 16)}` : ''}
+      </Badge>
+    )
+  }
+
+  const a = readAttribution(lead.attribution)
+  const badge = SOURCE_BADGE[classifySource(a)]
+  const detail =
+    a?.utm_campaign ??
+    a?.utm_content ??
+    a?.utm_source ??
+    (a?.referrer ? referrerLabel(a.referrer) : undefined)
+  const tooltip = a
+    ? Object.entries(a)
+        .filter(([, v]) => typeof v === 'string' && v)
+        .map(([k, v]) => `${k}: ${v}`)
+        .join('\n')
+    : undefined
+
+  return (
+    <div className="flex min-w-0 flex-col items-start gap-1" title={tooltip}>
+      <Badge variant="muted" className={badge.className}>
+        {badge.label}
+      </Badge>
+      {detail && (
+        <span
+          className="max-w-full truncate text-xs leading-tight text-uk-slate"
+          title={detail}
+        >
+          {detail}
+        </span>
+      )}
+    </div>
+  )
+}
+
 export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
   const [rows, setRows] = useState(leads)
   const [pending, setPending] = useState<{
@@ -304,12 +397,13 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
       <Table className="table-fixed">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[10%] px-2">时间</TableHead>
-            <TableHead className="w-[10%] px-2">姓名</TableHead>
-            <TableHead className="w-[16%] px-2">邮箱</TableHead>
-            <TableHead className="w-[12%] px-2">电话</TableHead>
-            <TableHead className="w-[10%] px-2">城市</TableHead>
-            <TableHead className="w-[30%] px-2">详情</TableHead>
+            <TableHead className="w-[9%] px-2">时间</TableHead>
+            <TableHead className="w-[9%] px-2">姓名</TableHead>
+            <TableHead className="w-[14%] px-2">邮箱</TableHead>
+            <TableHead className="w-[10%] px-2">电话</TableHead>
+            <TableHead className="w-[9%] px-2">城市</TableHead>
+            <TableHead className="w-[10%] px-2">来源</TableHead>
+            <TableHead className="w-[27%] px-2">详情</TableHead>
             <TableHead className="w-[12%] px-2">状态</TableHead>
           </TableRow>
         </TableHeader>
@@ -371,6 +465,9 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                   title={l.city || l.region || undefined}
                 >
                   {l.city || l.region || '-'}
+                </TableCell>
+                <TableCell className="break-words align-top">
+                  <SourceCell lead={l} />
                 </TableCell>
                 <TableCell className="break-words align-top">
                   <DetailsCell lead={l} />
