@@ -218,11 +218,11 @@ function DetailsCell({ lead }: { lead: ConsultationLead }) {
   const preview = raw.slice(0, 4)
 
   return (
-    <div className="max-w-[24rem] space-y-1 text-xs leading-tight">
+    <div className="min-w-0 max-w-full space-y-1 text-xs leading-tight">
       {preview.map((entry) => (
         <div key={entry.key} className="flex gap-1.5">
-          <span className="shrink-0 text-uk-slate">{entry.key}:</span>
-          <span className="break-words text-uk-navy">{entry.value}</span>
+          <span className="shrink-0 break-words text-uk-slate">{entry.key}:</span>
+          <span className="min-w-0 break-words text-uk-navy">{entry.value}</span>
         </div>
       ))}
       {raw.length > preview.length && (
@@ -233,8 +233,8 @@ function DetailsCell({ lead }: { lead: ConsultationLead }) {
           <div className="mt-1 space-y-1">
             {raw.slice(preview.length).map((entry) => (
               <div key={entry.key} className="flex gap-1.5">
-                <span className="shrink-0 text-uk-slate">{entry.key}:</span>
-                <span className="break-words text-uk-navy">{entry.value}</span>
+                <span className="shrink-0 break-words text-uk-slate">{entry.key}:</span>
+                <span className="min-w-0 break-words text-uk-navy">{entry.value}</span>
               </div>
             ))}
           </div>
@@ -295,8 +295,14 @@ function SourceCell({ lead }: { lead: ConsultationLead }) {
   if (lead.source === 'meta_instant_form') {
     const label = metaCampaignLabel(lead)
     return (
-      <Badge variant="outline" title={label ?? 'Meta Instant Form'}>
-        Meta{label ? ` · ${label.slice(0, 16)}` : ''}
+      <Badge
+        variant="outline"
+        title={label ?? 'Meta Instant Form'}
+        className="max-w-full"
+      >
+        <span className="min-w-0 truncate">
+          Meta{label ? ` · ${label.slice(0, 16)}` : ''}
+        </span>
       </Badge>
     )
   }
@@ -316,9 +322,9 @@ function SourceCell({ lead }: { lead: ConsultationLead }) {
     : undefined
 
   return (
-    <div className="flex min-w-0 flex-col items-start gap-1" title={tooltip}>
-      <Badge variant="muted" className={badge.className}>
-        {badge.label}
+    <div className="flex min-w-0 max-w-full flex-col items-start gap-1" title={tooltip}>
+      <Badge variant="muted" className={`max-w-full ${badge.className}`}>
+        <span className="min-w-0 truncate">{badge.label}</span>
       </Badge>
       {detail && (
         <span
@@ -393,17 +399,17 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
 
   return (
     <>
-      <div className="rounded-2xl border border-uk-line bg-white">
-      <Table className="table-fixed">
+      <div className="overflow-x-auto rounded-2xl border border-uk-line bg-white">
+      <Table className="table-fixed min-w-[1100px]">
         <TableHeader>
           <TableRow>
-            <TableHead className="w-[9%] px-2">时间</TableHead>
+            <TableHead className="w-[11%] px-2">时间</TableHead>
             <TableHead className="w-[9%] px-2">姓名</TableHead>
             <TableHead className="w-[14%] px-2">邮箱</TableHead>
             <TableHead className="w-[10%] px-2">电话</TableHead>
             <TableHead className="w-[9%] px-2">城市</TableHead>
-            <TableHead className="w-[10%] px-2">来源</TableHead>
-            <TableHead className="w-[27%] px-2">详情</TableHead>
+            <TableHead className="w-[12%] px-2">来源</TableHead>
+            <TableHead className="w-[23%] px-2">详情</TableHead>
             <TableHead className="w-[12%] px-2">状态</TableHead>
           </TableRow>
         </TableHeader>
@@ -431,17 +437,6 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                         title="重新提交（updated_at > created_at）"
                       >
                         U
-                      </Badge>
-                    )}
-                    {l.source === 'meta_instant_form' && (
-                      <Badge
-                        variant="outline"
-                        title={metaCampaignLabel(l) ?? 'Meta Instant Form'}
-                      >
-                        Meta
-                        {metaCampaignLabel(l)
-                          ? ` · ${metaCampaignLabel(l)!.slice(0, 14)}`
-                          : ''}
                       </Badge>
                     )}
                   </div>
