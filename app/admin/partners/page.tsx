@@ -36,7 +36,7 @@ export default async function PartnersPage({
   const params = await searchParams
   const rawTab = readParam(params.tab)
   const tab: PartnerTab =
-    rawTab === 'general' || rawTab === 'meta' ? rawTab : 'gold'
+    rawTab === 'general' || rawTab === 'gold' ? rawTab : 'meta'
   const page = Math.max(1, Number(readParam(params.page) ?? '1') || 1)
   const project =
     tab === 'meta' ? readParam(params.project)?.trim() || null : null
@@ -59,7 +59,7 @@ export default async function PartnersPage({
     )
   }
 
-  if (project) query = query.eq('meta_campaign_label', project)
+  if (project) query = query.eq('meta_campaign_name', project)
 
   const from = (page - 1) * PAGE_SIZE
   const to = from + PAGE_SIZE - 1
@@ -71,20 +71,20 @@ export default async function PartnersPage({
     console.error('[/admin/partners] query failed:', error)
   }
 
-  // Project filter options come from the route label, not the Meta
-  // Campaign name (which is shown inside the 广告 column).
+  // Project filter options use the real Meta Campaign name so the
+  // 项目 column, the filter and the ad's Campaign all match.
   const { data: projectRows } = await supabase
     .from('vn_partner_leads')
-    .select('meta_campaign_label')
+    .select('meta_campaign_name')
     .eq('source', 'meta_instant_form')
-    .not('meta_campaign_label', 'is', null)
-    .order('meta_campaign_label')
+    .not('meta_campaign_name', 'is', null)
+    .order('meta_campaign_name')
     .limit(1000)
 
   const projects = Array.from(
     new Set(
       (projectRows ?? [])
-        .map((row) => row.meta_campaign_label as string | null)
+        .map((row) => row.meta_campaign_name as string | null)
         .filter((name): name is string => Boolean(name)),
     ),
   )
@@ -123,8 +123,8 @@ export default async function PartnersPage({
           合作申请
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          金牌合作伙伴计划、普通合作申请、Meta 招商分开展示；
-          Meta 招商可按项目筛选，广告列展示 Campaign、Adset、Ad 名称。
+          Meta 招商、合作申请、招商落地页分开展示；
+          Meta 招商可按 Campaign 项目筛选，广告列展示 Adset、Ad 名称。
         </p>
       </div>
       {error ? (

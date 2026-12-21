@@ -7,6 +7,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { requireApiAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
+import { recordQualifiedLead } from '@/lib/meta/qualifiedLeads'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -19,6 +20,36 @@ type LeadStatus = (typeof STATUSES)[number]
 
 interface Ctx {
   params: Promise<{ id: string }>
+}
+
+interface LeadRow {
+  follow_up_log?: unknown
+  status?: string | null
+  source?: string | null
+  email?: string | null
+  phone?: string | null
+  first_name?: string | null
+  last_name?: string | null
+  city?: string | null
+  attribution?: unknown
+}
+
+/** attribution.meta.leadgen_id (Meta Lead ID) from the stored jsonb. */
+function readMetaLeadgenId(attribution: unknown): string | null {
+  let value = attribution
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return null
+    }
+  }
+  if (!value || typeof value !== 'object') return null
+  const meta = (value as { meta?: { leadgen_id?: unknown } }).meta
+  const id = meta?.leadgen_id
+  if (typeof id === 'string' && id) return id
+  if (typeof id === 'number') return String(id)
+  return null
 }
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
@@ -58,7 +89,9 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 
   const { data: current, error: readError } = await supabase
     .from('consultation_leads')
-    .select('follow_up_log')
+    .select(
+      'follow_up_log, status, source, email, phone, first_name, last_name, city, attribution',
+    )
     .eq('id', id)
     .eq('country', 'vn')
     .maybeSingle()
@@ -78,10 +111,9 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   }
 
   const now = new Date().toISOString()
-  const existingLog = Array.isArray(
-    (current as { follow_up_log?: unknown }).follow_up_log,
-  )
-    ? ((current as { follow_up_log: unknown[] }).follow_up_log)
+  const row = current as unknown as LeadRow
+  const existingLog = Array.isArray(row.follow_up_log)
+    ? (row.follow_up_log as unknown[])
     : []
   const nextLog = [
     ...existingLog,
@@ -118,6 +150,29 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
       { success: false, error: 'Not found' },
       { status: 404 },
     )
+  }
+
+  // ── 已成交 → Meta 合格线索 → Conversions API ────────────────────
+  // Only Meta Instant Form customer leads are mirrored. The stage is
+  // already saved; a sync failure must never fail this request — the
+  // outcome is recorded on the vn_meta_leads row instead.
+  if (status === 'won' && row.source === 'meta_instant_form') {
+    try {
+      await recordQualifiedLead({
+        metaLeadId: readMetaLeadgenId(row.attribution),
+        fullName:
+          [row.first_name, row.last_name].filter(Boolean).join(' ').trim() ||
+          null,
+        email: row.email ?? null,
+        phone: row.phone ?? null,
+        city: row.city ?? null,
+      })
+    } catch (syncError) {
+      console.error(
+        '[/api/admin/leads/[id]] Meta qualified sync failed:',
+        syncError,
+      )
+    }
   }
 
   return NextResponse.json({ success: true, id: data.id, status: data.status })

@@ -84,11 +84,11 @@ export default async function LeadsPage() {
 
   const leads = (rows || []) as unknown as ConsultationLead[]
 
-  // ── Meta Leads tab ──────────────────────────────────────────────
-  // vn_meta_leads is owned by the Meta Conversions API integration
-  // (migration 20261117000000_vn_meta_leads.sql). When the table does
-  // not exist yet the website leads must still render — the tab
-  // reports the schema gap instead of failing the page.
+  // ── Meta合格线索 tab ─────────────────────────────────────────────
+  // vn_meta_leads is the Conversions API CRM side (migration
+  // 20261117000000_vn_meta_leads.sql). When the table does not exist
+  // yet the other leads must still render — the tab reports the schema
+  // gap instead of failing the page.
   const metaResult = await supabase
     .from('vn_meta_leads')
     .select(
@@ -115,7 +115,7 @@ export default async function LeadsPage() {
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
           来自 vn.solavita.com 的咨询请求，最新在前；Meta 获客
-          为 Instant Form 获客广告线索，Meta Leads 为接入 Conversions API 的 CRM 线索。
+          为 Instant Form 获客广告线索，Meta合格线索 为 Meta 获客中已成交线索同步至 Conversions API 的记录。
         </p>
       </div>
       {error ? (

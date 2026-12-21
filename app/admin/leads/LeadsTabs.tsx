@@ -12,8 +12,9 @@ type TabKey = 'web' | 'meta-customer' | 'meta'
  *   - 网站线索    — consultation_leads from the site's own forms
  *   - Meta 获客   — consultation_leads with source = 'meta_instant_form'
  *                   (customer lead-gen Instant Forms)
- *   - Meta Leads  — vn_meta_leads, the CRM rows whose stage changes are
- *                   pushed to Meta's Conversions API
+ *   - Meta合格线索 — vn_meta_leads, the CRM rows pushed to Meta's
+ *                   Conversions API. Filled when a Meta 获客 lead is
+ *                   marked 已成交 (won → Qualified).
  *
  * Kept as a client component so switching tabs never re-queries the
  * server; all datasets arrive from the page in one render.
@@ -46,7 +47,7 @@ export function LeadsTabs({
               label: 'Meta 获客',
               count: metaCustomerLeads.length,
             },
-            { key: 'meta', label: 'Meta Leads', count: metaLeads.length },
+            { key: 'meta', label: 'Meta合格线索', count: metaLeads.length },
           ] as const
         ).map((t) => (
           <button
@@ -93,8 +94,9 @@ export function LeadsTabs({
       )}
 
       <p className="text-xs text-uk-slate">
-        Meta Leads 的状态变更会通过 Conversions API 发送到 Dataset 1349702563999812；
-        需要配置 META_CAPI_ACCESS_TOKEN 才会真正发送。
+        Meta合格线索：在 Meta 获客中标记为已成交的线索会同步到这里并按
+        Qualified 事件通过 Conversions API 发送到 Dataset 1349702563999812；
+        需要 META_CAPI_ENABLED=true 且配置 META_CAPI_ACCESS_TOKEN 才会真正发送。
       </p>
     </div>
   )

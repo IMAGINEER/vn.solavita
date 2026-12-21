@@ -97,10 +97,12 @@ const STATUS_OPTIONS = [
 ] as const
 
 const TAB_LABELS: Record<PartnerTab, string> = {
-  gold: '金牌合作伙伴计划',
-  general: '合作申请',
   meta: 'Meta 招商',
+  general: '合作申请',
+  gold: '招商落地页',
 }
+
+const TAB_ORDER: readonly PartnerTab[] = ['meta', 'general', 'gold']
 
 function buildHref(
   tab: PartnerTab,
@@ -184,7 +186,7 @@ export function PartnersTable({
       <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-uk-line">
         <div className="flex flex-wrap items-center gap-1">
-          {(['gold', 'general', 'meta'] as const).map((key) => (
+          {TAB_ORDER.map((key) => (
             <a
               key={key}
               href={buildHref(key, 1, key === 'meta' ? project : null)}
@@ -230,7 +232,7 @@ export function PartnersTable({
       {rows.length === 0 ? (
         <div className="rounded-2xl border border-uk-line bg-white p-12 text-center text-sm text-uk-slate">
           {tab === 'gold'
-            ? '暂无金牌合作伙伴计划申请。'
+            ? '暂无招商落地页线索。'
             : tab === 'meta'
               ? '暂无 Meta 招商线索。'
               : '暂无合作申请。'}
@@ -255,12 +257,11 @@ export function PartnersTable({
               {rows.map((p) => {
                 const status = p.status || 'new'
                 const projectLabel =
-                  p.meta_campaign_label || p.meta_campaign_name || '-'
+                  p.meta_campaign_name || p.meta_campaign_label || '-'
                 const raw = partnerRawEntries(p)
                 const adLabel =
-                  p.meta_campaign_name || p.meta_adset_name || p.meta_ad_name
+                  p.meta_adset_name || p.meta_ad_name
                     ? {
-                        campaign: p.meta_campaign_name,
                         adset: p.meta_adset_name,
                         ad: p.meta_ad_name,
                       }
@@ -305,14 +306,6 @@ export function PartnersTable({
                     <TableCell className="break-words text-xs leading-tight">
                       {adLabel ? (
                         <div className="space-y-0.5">
-                          {adLabel.campaign && (
-                            <div>
-                              <span className="text-uk-slate">Campaign: </span>
-                              <span className="text-uk-navy">
-                                {adLabel.campaign}
-                              </span>
-                            </div>
-                          )}
                           {adLabel.adset && (
                             <div>
                               <span className="text-uk-slate">Adset: </span>
