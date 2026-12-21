@@ -18,7 +18,7 @@ const COLUMNS =
   'source, meta_lead_id, meta_form_id, meta_campaign_id, ' +
   'meta_campaign_name, meta_campaign_label, meta_ad_id, meta_adset_id, ' +
   'meta_adset_name, meta_ad_name, raw_field_data, ' +
-  'follow_up_note, last_follow_up_at, meta_created_at'
+  'follow_up_note, last_follow_up_at, meta_created_at, archived_at'
 
 function readParam(
   value: string | string[] | undefined,
@@ -36,7 +36,9 @@ export default async function PartnersPage({
   const params = await searchParams
   const rawTab = readParam(params.tab)
   const tab: PartnerTab =
-    rawTab === 'general' || rawTab === 'gold' ? rawTab : 'meta'
+    rawTab === 'general' || rawTab === 'gold' || rawTab === 'archived'
+      ? rawTab
+      : 'meta'
   const page = Math.max(1, Number(readParam(params.page) ?? '1') || 1)
   const project =
     tab === 'meta' ? readParam(params.project)?.trim() || null : null
@@ -45,12 +47,19 @@ export default async function PartnersPage({
     .from('vn_partner_leads')
     .select(COLUMNS, { count: 'exact' })
     .neq('source', 'meta_instant_form')
+    .is('archived_at', null)
 
-  if (tab === 'meta') {
+  if (tab === 'archived') {
+    query = supabase
+      .from('vn_partner_leads')
+      .select(COLUMNS, { count: 'exact' })
+      .not('archived_at', 'is', null)
+  } else if (tab === 'meta') {
     query = supabase
       .from('vn_partner_leads')
       .select(COLUMNS, { count: 'exact' })
       .eq('source', 'meta_instant_form')
+      .is('archived_at', null)
   } else if (tab === 'gold') {
     query = query.like('message', `${GOLD_PREFIX}%`)
   } else {
@@ -77,6 +86,7 @@ export default async function PartnersPage({
     .from('vn_partner_leads')
     .select('meta_campaign_name')
     .eq('source', 'meta_instant_form')
+    .is('archived_at', null)
     .not('meta_campaign_name', 'is', null)
     .order('meta_campaign_name')
     .limit(1000)
@@ -93,27 +103,36 @@ export default async function PartnersPage({
 
   // Counts shown next to each tab. They are independent of the current
   // page and filter, so the operator can see the size of each pipeline.
-  const [metaCount, goldCount, generalCount] = await Promise.all([
-    supabase
-      .from('vn_partner_leads')
-      .select('id', { count: 'exact', head: true })
-      .eq('source', 'meta_instant_form'),
-    supabase
-      .from('vn_partner_leads')
-      .select('id', { count: 'exact', head: true })
-      .neq('source', 'meta_instant_form')
-      .like('message', `${GOLD_PREFIX}%`),
-    supabase
-      .from('vn_partner_leads')
-      .select('id', { count: 'exact', head: true })
-      .neq('source', 'meta_instant_form')
-      .or(`message.is.null,message.not.like.${GOLD_PREFIX}%`),
-  ])
+  const [metaCount, goldCount, generalCount, archivedCount] =
+    await Promise.all([
+      supabase
+        .from('vn_partner_leads')
+        .select('id', { count: 'exact', head: true })
+        .eq('source', 'meta_instant_form')
+        .is('archived_at', null),
+      supabase
+        .from('vn_partner_leads')
+        .select('id', { count: 'exact', head: true })
+        .neq('source', 'meta_instant_form')
+        .is('archived_at', null)
+        .like('message', `${GOLD_PREFIX}%`),
+      supabase
+        .from('vn_partner_leads')
+        .select('id', { count: 'exact', head: true })
+        .neq('source', 'meta_instant_form')
+        .is('archived_at', null)
+        .or(`message.is.null,message.not.like.${GOLD_PREFIX}%`),
+      supabase
+        .from('vn_partner_leads')
+        .select('id', { count: 'exact', head: true })
+        .not('archived_at', 'is', null),
+    ])
 
   const counts = {
     meta: metaCount.count ?? 0,
     gold: goldCount.count ?? 0,
     general: generalCount.count ?? 0,
+    archived: archivedCount.count ?? 0,
   } satisfies Record<PartnerTab, number>
 
   return (
@@ -123,7 +142,7 @@ export default async function PartnersPage({
           合作申请
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          Meta 招商、合作申请、招商落地页分开展示；
+          Meta 招商、合作申请、招商落地页分开展示，已归档历史线索在「已归档」中；
           Meta 招商可按 Campaign 项目筛选，广告列展示 Adset、Ad 名称。
         </p>
       </div>

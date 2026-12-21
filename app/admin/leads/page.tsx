@@ -37,7 +37,10 @@ const LEAD_COLUMNS_FULL =
   // `computePlanStatus()` in LeadsTable. See migration
   // 20260902000000_consultation_plan_lifecycle.sql.
   ', plan_sent_at, plan_provider_id, plan_first_opened_at' +
-  ', plan_last_opened_at, plan_confirmed_at'
+  ', plan_last_opened_at, plan_confirmed_at' +
+  // Archive flag - drives the 已归档 tab. Migration
+  // 20261221000000_vn_lead_archive.sql.
+  ', archived_at'
 
 export default async function LeadsPage() {
   await requireAdmin()

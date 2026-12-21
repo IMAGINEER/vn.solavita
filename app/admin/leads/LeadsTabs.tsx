@@ -4,17 +4,36 @@ import { useState } from 'react'
 import { LeadsTable, type ConsultationLead } from './LeadsTable'
 import { MetaLeadsTable, type MetaLead } from './MetaLeadsTable'
 
-type TabKey = 'web' | 'meta-customer' | 'meta'
+/** Real Meta Campaign name stored on the row (attribution.meta.campaign_name). */
+function metaCampaignName(l: ConsultationLead): string | null {
+  let value: unknown = l.attribution
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return null
+    }
+  }
+  if (!value || typeof value !== 'object') return null
+  const meta = (value as { meta?: { campaign_name?: unknown } }).meta
+  return typeof meta?.campaign_name === 'string' && meta.campaign_name
+    ? meta.campaign_name
+    : null
+}
+
+type TabKey = 'web' | 'meta-customer' | 'meta' | 'archived'
 
 /**
- * Three lead views:
+ * Four lead views:
  *
  *   - 网站线索    — consultation_leads from the site's own forms
- *   - Meta 获客   — consultation_leads with source = 'meta_instant_form'
- *                   (customer lead-gen Instant Forms)
+ *   - Meta 获客   — active consultation_leads with source =
+ *                   'meta_instant_form' (customer lead-gen Instant Forms)
  *   - Meta合格线索 — vn_meta_leads, the CRM rows pushed to Meta's
  *                   Conversions API. Filled when a Meta 获客 lead is
  *                   marked 已成交 (won → Qualified).
+ *   - 已归档      — archived Meta 获客 leads (archived_at set). Archive
+ *                   state is separate from follow-up status.
  *
  * Kept as a client component so switching tabs never re-queries the
  * server; all datasets arrive from the page in one render.
@@ -30,42 +49,100 @@ export function LeadsTabs({
   metaError: string | null
 }) {
   const [tab, setTab] = useState<TabKey>('web')
+  const [project, setProject] = useState<string | null>(null)
+  const [archivedProject, setArchivedProject] = useState<string | null>(null)
 
-  const webLeads = leads.filter((l) => l.source !== 'meta_instant_form')
-  const metaCustomerLeads = leads.filter(
-    (l) => l.source === 'meta_instant_form',
+  const webLeads = leads.filter(
+    (l) => l.source !== 'meta_instant_form' && !l.archived_at,
   )
+  const metaCustomerLeads = leads.filter(
+    (l) => l.source === 'meta_instant_form' && !l.archived_at,
+  )
+  const archivedLeads = leads.filter(
+    (l) => l.source === 'meta_instant_form' && Boolean(l.archived_at),
+  )
+
+  const collectProjects = (list: ConsultationLead[]) =>
+    Array.from(
+      new Set(
+        list
+          .map(metaCampaignName)
+          .filter((name): name is string => Boolean(name)),
+      ),
+    ).sort()
+
+  const projects = collectProjects(metaCustomerLeads)
+  const archivedProjects = collectProjects(archivedLeads)
+
+  const filteredMetaCustomerLeads = project
+    ? metaCustomerLeads.filter((l) => metaCampaignName(l) === project)
+    : metaCustomerLeads
+
+  const filteredArchivedLeads = archivedProject
+    ? archivedLeads.filter((l) => metaCampaignName(l) === archivedProject)
+    : archivedLeads
+
+  const projectOptions =
+    tab === 'meta-customer'
+      ? projects
+      : tab === 'archived'
+        ? archivedProjects
+        : []
+  const projectValue = tab === 'archived' ? archivedProject : project
+  const onProjectChange =
+    tab === 'archived' ? setArchivedProject : setProject
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-1 border-b border-uk-line">
-        {(
-          [
-            { key: 'web', label: '网站线索', count: webLeads.length },
-            {
-              key: 'meta-customer',
-              label: 'Meta 获客',
-              count: metaCustomerLeads.length,
-            },
-            { key: 'meta', label: 'Meta合格线索', count: metaLeads.length },
-          ] as const
-        ).map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            className={`-mb-px border-b-2 px-3 py-2 text-sm font-cw-bold transition-colors ${
-              tab === t.key
-                ? 'border-uk-teal text-uk-teal-dark'
-                : 'border-transparent text-uk-slate hover:text-uk-navy'
-            }`}
-          >
-            {t.label}
-            <span className="ml-1.5 text-xs font-normal text-uk-slate">
-              {t.count}
-            </span>
-          </button>
-        ))}
+      <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-uk-line">
+        <div className="flex flex-wrap items-center gap-1">
+          {(
+            [
+              { key: 'web', label: '网站线索', count: webLeads.length },
+              {
+                key: 'meta-customer',
+                label: 'Meta 获客',
+                count: metaCustomerLeads.length,
+              },
+              { key: 'meta', label: 'Meta合格线索', count: metaLeads.length },
+              { key: 'archived', label: '已归档', count: archivedLeads.length },
+            ] as const
+          ).map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setTab(t.key)}
+              className={`-mb-px border-b-2 px-3 py-2 text-sm font-cw-bold transition-colors ${
+                tab === t.key
+                  ? 'border-uk-teal text-uk-teal-dark'
+                  : 'border-transparent text-uk-slate hover:text-uk-navy'
+              }`}
+            >
+              {t.label}
+              <span className="ml-1.5 text-xs font-normal text-uk-slate">
+                {t.count}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        {projectOptions.length > 0 && (
+          <label className="mb-1.5 inline-flex items-center gap-1.5 text-xs text-uk-slate">
+            项目
+            <select
+              value={projectValue ?? ''}
+              onChange={(e) => onProjectChange(e.target.value || null)}
+              className="h-8 max-w-[18rem] rounded-md border border-uk-line bg-white px-2 text-xs text-uk-navy focus:border-uk-teal focus:outline-none"
+            >
+              <option value="">全部项目</option>
+              {projectOptions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
       </div>
 
       {tab === 'web' && <LeadsTable leads={webLeads} />}
@@ -76,7 +153,7 @@ export function LeadsTabs({
             来自 Meta Instant Form 的获客广告线索，已写入
             consultation_leads（source = meta_instant_form）。
           </p>
-          <LeadsTable leads={metaCustomerLeads} />
+          <LeadsTable leads={filteredMetaCustomerLeads} />
         </>
       )}
 
@@ -90,6 +167,15 @@ export function LeadsTabs({
             </div>
           )}
           <MetaLeadsTable leads={metaLeads} />
+        </>
+      )}
+
+      {tab === 'archived' && (
+        <>
+          <p className="text-xs text-uk-slate">
+            已归档的 Meta 获客历史线索。归档状态与联系状态相互独立，归档后不再显示在「Meta 获客」中。
+          </p>
+          <LeadsTable leads={filteredArchivedLeads} />
         </>
       )}
 

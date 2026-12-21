@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Table,
   TableBody,
@@ -70,6 +70,8 @@ export interface ConsultationLead {
   plan_first_opened_at: string | null
   plan_last_opened_at: string | null
   plan_confirmed_at: string | null
+  /** Archived timestamp (NULL = active). Separate from follow-up status. */
+  archived_at?: string | null
 }
 
 const STATUS_OPTIONS = [
@@ -340,6 +342,11 @@ function SourceCell({ lead }: { lead: ConsultationLead }) {
 
 export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
   const [rows, setRows] = useState(leads)
+
+  useEffect(() => {
+    setRows(leads)
+  }, [leads])
+
   const [pending, setPending] = useState<{
     id: string
     status: string

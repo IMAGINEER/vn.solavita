@@ -38,9 +38,10 @@ export interface PartnerLead {
   meta_adset_name?: string | null
   meta_ad_name?: string | null
   raw_field_data?: unknown
+  archived_at?: string | null
 }
 
-export type PartnerTab = 'gold' | 'general' | 'meta'
+export type PartnerTab = 'gold' | 'general' | 'meta' | 'archived'
 
 export interface PartnersTableProps {
   partners: PartnerLead[]
@@ -100,9 +101,10 @@ const TAB_LABELS: Record<PartnerTab, string> = {
   meta: 'Meta 招商',
   general: '合作申请',
   gold: '招商落地页',
+  archived: '已归档',
 }
 
-const TAB_ORDER: readonly PartnerTab[] = ['meta', 'general', 'gold']
+const TAB_ORDER: readonly PartnerTab[] = ['meta', 'general', 'gold', 'archived']
 
 function buildHref(
   tab: PartnerTab,
@@ -235,7 +237,9 @@ export function PartnersTable({
             ? '暂无招商落地页线索。'
             : tab === 'meta'
               ? '暂无 Meta 招商线索。'
-              : '暂无合作申请。'}
+              : tab === 'archived'
+                ? '暂无已归档线索。'
+                : '暂无合作申请。'}
         </div>
       ) : (
         <div className="rounded-2xl border border-uk-line bg-white">
