@@ -22,6 +22,9 @@ import {
  * Which form is which is configuration, not code: put a mapping in
  * META_LEAD_ROUTES (JSON keyed by form_id or campaign_id). A new
  * campaign can add its own label/sub-track without a schema change.
+ * If a campaign has no mapping, its real Meta Campaign name is checked
+ * next: a name containing 招商 goes to the partner pipeline, anything
+ * else falls back to the form-answer role check and then customer.
  */
 
 export const META_GRAPH_VERSION =
@@ -557,7 +560,7 @@ function resolvePartnerEvent(
 }
 
 export function routeMetaLead(
-  context: Pick<MetaLeadContext, 'formId' | 'campaignId'>,
+  context: Pick<MetaLeadContext, 'formId' | 'campaignId' | 'campaignName'>,
   parsed: ParsedMetaLead,
 ): MetaLeadRoute {
   const routes = readRoutes()
@@ -583,6 +586,19 @@ export function routeMetaLead(
       label: entry.label?.trim() || 'Meta 获客',
       eventId: null,
       eventLabel: null,
+    }
+  }
+
+  // Fallback before the role-answer heuristic: a campaign whose real
+  // Meta Campaign name contains 招商 is a partner campaign even when it
+  // has not been added to META_LEAD_ROUTES yet.
+  if (context.campaignName?.includes('招商')) {
+    const resolved = resolvePartnerEvent(entry, parsed)
+    return {
+      kind: 'partner',
+      track: entry?.track?.trim() || 'lead-partner',
+      label: entry?.label?.trim() || 'Meta 招商',
+      ...resolved,
     }
   }
 
@@ -640,7 +656,17 @@ export async function saveMetaLead(
   const parsed = parseMetaLeadFields(payload.field_data ?? [])
   if (!parsed) throw new Error(`Meta lead ${context.leadgenId} has no usable fields`)
 
-  const route = routeMetaLead(context, parsed)
+  // Fetch the ad names before routing: the real Meta Campaign name
+  // ("... 招商 ...") is a routing fallback when the campaign is not
+  // listed in META_LEAD_ROUTES yet.
+  const fetchedAd = context.adId
+    ? await fetchMetaAdContext(context.adId)
+    : { adName: null, adsetName: null, campaignName: null }
+  const adName = context.adName ?? fetchedAd.adName
+  const adsetName = context.adsetName ?? fetchedAd.adsetName
+  const campaignName = context.campaignName ?? fetchedAd.campaignName
+
+  const route = routeMetaLead({ ...context, campaignName }, parsed)
   const now = new Date().toISOString()
   const metaCreatedAt =
     payload.created_time && !Number.isNaN(Date.parse(payload.created_time))
@@ -649,13 +675,6 @@ export async function saveMetaLead(
   const email =
     parsed.email?.slice(0, 255) ??
     `meta+${context.leadgenId.replace(/[^0-9A-Za-z]/g, '')}@meta.invalid`
-
-  const fetchedAd = context.adId
-    ? await fetchMetaAdContext(context.adId)
-    : { adName: null, adsetName: null, campaignName: null }
-  const adName = context.adName ?? fetchedAd.adName
-  const adsetName = context.adsetName ?? fetchedAd.adsetName
-  const campaignName = context.campaignName ?? fetchedAd.campaignName
 
   // Partner / distributor forms are a separate pipeline: they only go
   // to vn_partner_leads, never to the customer lead list.
