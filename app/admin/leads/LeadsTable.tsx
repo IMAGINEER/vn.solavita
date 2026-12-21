@@ -468,7 +468,7 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                 >
                   {l.city || l.region || '-'}
                 </TableCell>
-                <TableCell className="break-words align-top">
+                <TableCell className="break-words">
                   <SourceCell lead={l} />
                 </TableCell>
                 <TableCell className="break-words align-top">
