@@ -136,7 +136,7 @@ export function LeadsTabs({
           ))}
         </div>
 
-        {projectOptions.length > 0 && (
+        {(tab === 'meta-customer' || tab === 'archived') && (
           <label className="mb-1.5 inline-flex items-center gap-1.5 text-xs text-uk-slate">
             项目
             <select
