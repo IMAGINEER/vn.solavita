@@ -16,7 +16,7 @@
 // token is added. The payload contains SHA-256 hashes only.
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import {
   buildLeadEvent,
@@ -37,7 +37,7 @@ interface Ctx {
 }
 
 export async function POST(req: NextRequest, ctx: Ctx) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   const { id } = await ctx.params

@@ -1,13 +1,13 @@
 import Link from 'next/link'
 import { Inbox } from 'lucide-react'
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { DataErrorNotice } from './DataErrorNotice'
 
 export const dynamic = 'force-dynamic'
 
 export default async function AdminDashboardPage() {
-  const user = await requireAdmin()
+  const user = await requireFullAdmin()
 
   // Single source of truth: count VN leads (country = 'vn') to surface on
   // the dashboard. Cheap query - keeps the index on country busy.

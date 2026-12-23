@@ -1,6 +1,6 @@
 // /admin/blog/tags - manage free-form tags.
 
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import { getTags } from '@/lib/data/blog'
 import { TagsManager } from './TagsManager'
 import { ButtonLink } from '@/components/ui/button-link'
@@ -8,7 +8,7 @@ import { ButtonLink } from '@/components/ui/button-link'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminTagsPage() {
-  await requireAdmin()
+  await requireFullAdmin()
   const tags = await getTags()
 
   return (

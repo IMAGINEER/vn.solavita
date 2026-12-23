@@ -52,11 +52,14 @@ export function LeadsTabs({
   leads,
   metaLeads,
   metaError,
+  restricted = false,
 }: {
   leads: ConsultationLead[]
   metaLeads: MetaLead[]
   /** Set when vn_meta_leads could not be read (e.g. migration not applied). */
   metaError: string | null
+  /** Limited accounts: only the Meta 获客 tab is shown. */
+  restricted?: boolean
 }) {
   const [tab, setTab] = useState<TabKey>('meta-customer')
   const [project, setProject] = useState<string | null>(null)
@@ -117,7 +120,9 @@ export function LeadsTabs({
               { key: 'meta', label: 'Meta合格线索', count: metaLeads.length },
               { key: 'archived', label: '已归档', count: archivedLeads.length },
             ] as const
-          ).map((t) => (
+          )
+            .filter((t) => !restricted || t.key === 'meta-customer')
+            .map((t) => (
             <button
               key={t.key}
               type="button"
@@ -189,11 +194,13 @@ export function LeadsTabs({
         </>
       )}
 
-      <p className="text-xs text-uk-slate">
-        Meta合格线索：在 Meta 获客中标记为已成交的线索会同步到这里并按
-        Qualified 事件通过 Conversions API 发送到 Dataset 1349702563999812；
-        需要 META_CAPI_ENABLED=true 且配置 META_CAPI_ACCESS_TOKEN 才会真正发送。
-      </p>
+      {!restricted && (
+        <p className="text-xs text-uk-slate">
+          Meta合格线索：在 Meta 获客中标记为已成交的线索会同步到这里并按
+          Qualified 事件通过 Conversions API 发送到 Dataset 1349702563999812；
+          需要 META_CAPI_ENABLED=true 且配置 META_CAPI_ACCESS_TOKEN 才会真正发送。
+        </p>
+      )}
     </div>
   )
 }

@@ -1,6 +1,6 @@
 // /admin/blog/categories - manage blog categories.
 
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import {
   getCategories,
   listAllPostsAdmin,
@@ -11,7 +11,7 @@ import { ButtonLink } from '@/components/ui/button-link'
 export const dynamic = 'force-dynamic'
 
 export default async function AdminCategoriesPage() {
-  await requireAdmin()
+  await requireFullAdmin()
 
   const [cats, allPosts] = await Promise.all([
     getCategories(),

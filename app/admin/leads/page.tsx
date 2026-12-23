@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/auth'
+import { isRestrictedAdmin } from '@/lib/admin-access'
 import { supabase } from '@/lib/supabase'
 import { DataErrorNotice } from '../DataErrorNotice'
 import { LeadsTabs } from './LeadsTabs'
@@ -43,31 +44,38 @@ const LEAD_COLUMNS_FULL =
   ', archived_at'
 
 export default async function LeadsPage() {
-  await requireAdmin()
+  const user = await requireAdmin()
+  const restricted = isRestrictedAdmin(user)
 
   // All Solavita sites (NG/UK/DE/IT) share the same Supabase project.
   // Filter to country='vn' so other sites' rows are never shown here.
   // Order: most recently touched first so re-submitted leads (UPDATE
   // in /api/consultation dedup path) bubble to the top.
-  const runQuery = async (columns: string) =>
-    await supabase
+  // Restricted accounts only ever receive active Meta 获客 rows.
+  const runQuery = async (columns: string, onlyActiveMeta: boolean) => {
+    let query = supabase
       .from('consultation_leads')
       .select(columns)
       .eq('country', 'vn')
+    if (onlyActiveMeta) {
+      query = query.eq('source', 'meta_instant_form').is('archived_at', null)
+    }
+    return await query
       .order('updated_at', { ascending: false })
       .order('created_at', { ascending: false })
+  }
 
   let rows: unknown[] | null = null
   let error: { message?: string; code?: string; details?: string | null } | null =
     null
 
-  const full = await runQuery(LEAD_COLUMNS_FULL)
+  const full = await runQuery(LEAD_COLUMNS_FULL, restricted)
   if (full.error) {
     console.error(
       '[/admin/leads] full lead query failed (missing column?):',
       full.error,
     )
-    const fallback = await runQuery(LEAD_COLUMNS_CORE)
+    const fallback = await runQuery(LEAD_COLUMNS_CORE, false)
     if (fallback.error) {
       error = fallback.error
     } else {
@@ -85,30 +93,43 @@ export default async function LeadsPage() {
     console.error('[/admin/leads] consultation_leads query failed:', error)
   }
 
-  const leads = (rows || []) as unknown as ConsultationLead[]
+  let leads = (rows || []) as unknown as ConsultationLead[]
+  if (restricted) {
+    // The core-column fallback cannot filter archived rows in SQL.
+    leads = leads.filter(
+      (lead) => lead.source === 'meta_instant_form' && !lead.archived_at,
+    )
+  }
 
   // ── Meta合格线索 tab ─────────────────────────────────────────────
   // vn_meta_leads is the Conversions API CRM side (migration
   // 20261117000000_vn_meta_leads.sql). When the table does not exist
   // yet the other leads must still render — the tab reports the schema
-  // gap instead of failing the page.
-  const metaResult = await supabase
-    .from('vn_meta_leads')
-    .select(
-      'id, meta_lead_id, full_name, email, phone, city, status, ' +
-        'last_event_name, last_sent_at, last_error, is_test, ' +
-        'created_at, updated_at',
-    )
-    .order('updated_at', { ascending: false })
+  // gap instead of failing the page. Restricted accounts cannot see it.
+  let metaLeads: MetaLead[] = []
+  let metaError: string | null = null
+  if (!restricted) {
+    const metaResult = await supabase
+      .from('vn_meta_leads')
+      .select(
+        'id, meta_lead_id, full_name, email, phone, city, status, ' +
+          'last_event_name, last_sent_at, last_error, is_test, ' +
+          'created_at, updated_at',
+      )
+      .order('updated_at', { ascending: false })
 
-  if (metaResult.error) {
-    console.error('[/admin/leads] vn_meta_leads query failed:', metaResult.error)
+    if (metaResult.error) {
+      console.error(
+        '[/admin/leads] vn_meta_leads query failed:',
+        metaResult.error,
+      )
+    }
+
+    metaLeads = (metaResult.data || []) as unknown as MetaLead[]
+    metaError = metaResult.error
+      ? metaResult.error.message ?? 'unknown error'
+      : null
   }
-
-  const metaLeads = (metaResult.data || []) as unknown as MetaLead[]
-  const metaError = metaResult.error
-    ? metaResult.error.message ?? 'unknown error'
-    : null
 
   return (
     <div className="space-y-6">
@@ -117,14 +138,20 @@ export default async function LeadsPage() {
           潜在客户
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          来自 vn.solavita.com 的咨询请求，最新在前；Meta 获客
-          为 Instant Form 获客广告线索，Meta合格线索 为 Meta 获客中已成交线索同步至 Conversions API 的记录。
+          {restricted
+            ? 'Meta 获客：来自 Meta Instant Form 获客广告的线索，最新在前。'
+            : '来自 vn.solavita.com 的咨询请求，最新在前；Meta 获客 为 Instant Form 获客广告线索，Meta合格线索 为 Meta 获客中已成交线索同步至 Conversions API 的记录。'}
         </p>
       </div>
       {error ? (
         <DataErrorNotice scope="潜在客户" error={error} />
       ) : (
-        <LeadsTabs leads={leads} metaLeads={metaLeads} metaError={metaError} />
+        <LeadsTabs
+          leads={leads}
+          metaLeads={metaLeads}
+          metaError={metaError}
+          restricted={restricted}
+        />
       )}
     </div>
   )

@@ -4,14 +4,14 @@
 //   DELETE ?id= delete a tag (kept on GET/POST handler for simplicity)
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import { createTag, deleteTag, getTags } from '@/lib/data/blog'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export async function GET() {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
   try {
     const tags = await getTags()
@@ -23,7 +23,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
   const v = await req.json().catch(() => null)
   if (
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
   const id = new URL(req.url).searchParams.get('id')
   if (!id) {

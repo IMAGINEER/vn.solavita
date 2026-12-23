@@ -3,10 +3,10 @@
 //   PUT    update the post
 //   DELETE delete the post
 //
-// Gated by requireApiAdmin(). The id is the blog_posts.id (UUID).
+// Gated by requireApiFullAdmin(). The id is the blog_posts.id (UUID).
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import {
   deletePost,
   getPostByIdAdmin,
@@ -22,7 +22,7 @@ interface Ctx {
 }
 
 export async function GET(_req: NextRequest, ctx: Ctx) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   const { id } = await ctx.params
@@ -42,7 +42,7 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 }
 
 export async function PUT(req: NextRequest, ctx: Ctx) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   let body: unknown
@@ -73,7 +73,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(_req: NextRequest, ctx: Ctx) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   const { id } = await ctx.params

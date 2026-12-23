@@ -2,10 +2,10 @@
 //   GET   list all categories (with post counts)
 //   POST  create a new category
 //
-// Both gated by requireApiAdmin().
+// Both gated by requireApiFullAdmin().
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import {
   createCategory,
   getCategories,
@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 export async function GET() {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   try {
@@ -46,7 +46,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   let body: unknown

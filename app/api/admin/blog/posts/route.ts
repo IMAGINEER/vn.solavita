@@ -2,10 +2,10 @@
 //   GET  ?status=&search=&page=&pageSize=  list posts (admin)
 //   POST                                  create a new post
 //
-// Both gated by requireApiAdmin().
+// Both gated by requireApiFullAdmin().
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import {
   createPost,
   listAllPostsAdmin,
@@ -24,7 +24,7 @@ function parseStatus(raw: string | null): BlogPostStatus | undefined {
 }
 
 export async function GET(req: NextRequest) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   const url = new URL(req.url)
@@ -48,7 +48,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   let body: unknown

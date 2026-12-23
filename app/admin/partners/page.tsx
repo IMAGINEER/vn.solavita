@@ -1,4 +1,5 @@
 import { requireAdmin } from '@/lib/auth'
+import { isRestrictedAdmin } from '@/lib/admin-access'
 import { supabase } from '@/lib/supabase'
 import { DataErrorNotice } from '../DataErrorNotice'
 import {
@@ -31,12 +32,15 @@ export default async function PartnersPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>
 }) {
-  await requireAdmin()
+  const user = await requireAdmin()
+  const restricted = isRestrictedAdmin(user)
 
   const params = await searchParams
   const rawTab = readParam(params.tab)
-  const tab: PartnerTab =
-    rawTab === 'general' || rawTab === 'gold' || rawTab === 'archived'
+  // Restricted accounts are locked to the Meta 招商 tab.
+  const tab: PartnerTab = restricted
+    ? 'meta'
+    : rawTab === 'general' || rawTab === 'gold' || rawTab === 'archived'
       ? rawTab
       : 'meta'
   const page = Math.max(1, Number(readParam(params.page) ?? '1') || 1)
@@ -103,37 +107,50 @@ export default async function PartnersPage({
 
   // Counts shown next to each tab. They are independent of the current
   // page and filter, so the operator can see the size of each pipeline.
-  const [metaCount, goldCount, generalCount, archivedCount] =
-    await Promise.all([
-      supabase
-        .from('vn_partner_leads')
-        .select('id', { count: 'exact', head: true })
-        .eq('source', 'meta_instant_form')
-        .is('archived_at', null),
-      supabase
-        .from('vn_partner_leads')
-        .select('id', { count: 'exact', head: true })
-        .neq('source', 'meta_instant_form')
-        .is('archived_at', null)
-        .like('message', `${GOLD_PREFIX}%`),
-      supabase
-        .from('vn_partner_leads')
-        .select('id', { count: 'exact', head: true })
-        .neq('source', 'meta_instant_form')
-        .is('archived_at', null)
-        .or(`message.is.null,message.not.like.${GOLD_PREFIX}%`),
-      supabase
-        .from('vn_partner_leads')
-        .select('id', { count: 'exact', head: true })
-        .not('archived_at', 'is', null),
-    ])
+  // Restricted accounts only get the Meta 招商 count (others stay 0).
+  const metaCountQuery = supabase
+    .from('vn_partner_leads')
+    .select('id', { count: 'exact', head: true })
+    .eq('source', 'meta_instant_form')
+    .is('archived_at', null)
 
-  const counts = {
-    meta: metaCount.count ?? 0,
-    gold: goldCount.count ?? 0,
-    general: generalCount.count ?? 0,
-    archived: archivedCount.count ?? 0,
-  } satisfies Record<PartnerTab, number>
+  let counts: Record<PartnerTab, number>
+  if (restricted) {
+    const { count: metaCount } = await metaCountQuery
+    counts = {
+      meta: metaCount ?? 0,
+      gold: 0,
+      general: 0,
+      archived: 0,
+    }
+  } else {
+    const [metaCount, goldCount, generalCount, archivedCount] =
+      await Promise.all([
+        metaCountQuery,
+        supabase
+          .from('vn_partner_leads')
+          .select('id', { count: 'exact', head: true })
+          .neq('source', 'meta_instant_form')
+          .is('archived_at', null)
+          .like('message', `${GOLD_PREFIX}%`),
+        supabase
+          .from('vn_partner_leads')
+          .select('id', { count: 'exact', head: true })
+          .neq('source', 'meta_instant_form')
+          .is('archived_at', null)
+          .or(`message.is.null,message.not.like.${GOLD_PREFIX}%`),
+        supabase
+          .from('vn_partner_leads')
+          .select('id', { count: 'exact', head: true })
+          .not('archived_at', 'is', null),
+      ])
+    counts = {
+      meta: metaCount.count ?? 0,
+      gold: goldCount.count ?? 0,
+      general: generalCount.count ?? 0,
+      archived: archivedCount.count ?? 0,
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -142,8 +159,9 @@ export default async function PartnersPage({
           合作申请
         </h1>
         <p className="mt-1 text-sm text-uk-slate">
-          Meta 招商、合作申请、招商落地页分开展示，已归档历史线索在「已归档」中；
-          Meta 招商可按 Campaign 项目筛选，广告列展示 Adset、Ad 名称。
+          {restricted
+            ? 'Meta 招商：来自 Meta Instant Form 的招商广告线索，可按 Campaign 项目筛选。'
+            : 'Meta 招商、合作申请、招商落地页分开展示，已归档历史线索在「已归档」中；Meta 招商可按 Campaign 项目筛选，广告列展示 Adset、Ad 名称。'}
         </p>
       </div>
       {error ? (
@@ -158,6 +176,7 @@ export default async function PartnersPage({
           project={project}
           projects={projects}
           counts={counts}
+          restricted={restricted}
         />
       )}
     </div>

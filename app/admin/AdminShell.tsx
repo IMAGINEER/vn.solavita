@@ -12,6 +12,7 @@ import {
   Newspaper,
 } from 'lucide-react'
 import type { AdminUser } from '@/lib/auth-types'
+import { isRestrictedAdmin } from '@/lib/admin-access'
 import { cn } from '@/lib/utils'
 
 // VN admin shell - top-bar nav (no Sidebar, simpler than the full
@@ -36,6 +37,15 @@ export function AdminShell({
 }) {
   const pathname = usePathname() || ''
   const router = useRouter()
+  const restricted = user ? isRestrictedAdmin(user) : false
+  // Restricted accounts only see the two Meta lead pages.
+  const navItems = restricted
+    ? NAV_ITEMS.filter(
+        (item) =>
+          item.href === '/admin/leads' || item.href === '/admin/partners',
+      )
+    : NAV_ITEMS
+  const homeHref = restricted ? '/admin/leads' : '/admin'
 
   const logout = useCallback(async () => {
     await fetch('/api/admin/logout', { method: 'POST' })
@@ -59,7 +69,7 @@ export function AdminShell({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-4">
           <div className="flex items-center gap-6">
             <Link
-              href="/admin"
+              href={homeHref}
               className="flex items-center gap-2 font-cw-bold text-uk-navy"
             >
               <span className="inline-flex size-7 items-center justify-center rounded-md bg-uk-teal-dark text-white text-sm">
@@ -68,7 +78,7 @@ export function AdminShell({
               <span className="text-sm">Solavita 管理后台</span>
             </Link>
             <nav className="hidden sm:flex items-center gap-1">
-              {NAV_ITEMS.map((item) => {
+              {navItems.map((item) => {
                 const Icon = item.icon
                 const active =
                   item.href === '/admin'
@@ -116,7 +126,7 @@ export function AdminShell({
 
         {/* Mobile nav row */}
         <nav className="sm:hidden border-t border-uk-line px-4 py-2 flex items-center gap-1">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon
             const active =
               item.href === '/admin'

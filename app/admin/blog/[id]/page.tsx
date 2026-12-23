@@ -4,7 +4,7 @@
 // from the joined author row and pre-filled in the editor.
 
 import { notFound } from 'next/navigation'
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import {
   getCategories,
   getPostByIdAdmin,
@@ -19,7 +19,7 @@ export const dynamic = 'force-dynamic'
 export default async function EditBlogPostPage(props: {
   params: Promise<{ id: string }>
 }) {
-  await requireAdmin()
+  await requireFullAdmin()
   const { id } = await props.params
 
   const [post, categories, tags, revisions] = await Promise.all([

@@ -3,7 +3,7 @@
 // table component which handles filters + pagination.
 
 import { Plus } from 'lucide-react'
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import {
   listAllPostsAdmin,
   listAllAuthors,
@@ -22,7 +22,7 @@ export default async function AdminBlogPage(props: {
     page?: string
   }>
 }) {
-  await requireAdmin()
+  await requireFullAdmin()
 
   const sp = await props.searchParams
   const status: BlogPostStatus | undefined =

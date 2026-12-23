@@ -5,7 +5,7 @@
 // `post-images-uk` Supabase Storage bucket via service_role, and
 // returns the public URL + storage path.
 //
-// Auth: requireApiAdmin() - rejects with 401 if no active UK admin
+// Auth: requireApiFullAdmin() - rejects with 401 if no active UK admin
 // session. This is the same gate as every other /api/admin/blog/*
 // route - keeps the admin surface closed.
 //
@@ -13,7 +13,7 @@
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { randomUUID } from 'crypto'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
@@ -47,7 +47,7 @@ function safeFilename(name: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   let form: FormData

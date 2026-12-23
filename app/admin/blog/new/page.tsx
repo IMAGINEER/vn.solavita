@@ -3,7 +3,7 @@
 // client component. Author byline is free-text in the editor - no
 // pre-fetched authors prop.
 
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import {
   getCategories,
   getTags,
@@ -14,7 +14,7 @@ import { ButtonLink } from '@/components/ui/button-link'
 export const dynamic = 'force-dynamic'
 
 export default async function NewBlogPostPage() {
-  await requireAdmin()
+  await requireFullAdmin()
 
   const [categories, tags] = await Promise.all([
     getCategories(),

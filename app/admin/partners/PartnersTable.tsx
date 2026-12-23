@@ -52,6 +52,8 @@ export interface PartnersTableProps {
   project: string | null
   projects: string[]
   counts: Record<PartnerTab, number>
+  /** Limited accounts: only the Meta 招商 tab is shown. */
+  restricted?: boolean
 }
 
 function formatDateTime(iso: string): string {
@@ -126,7 +128,9 @@ export function PartnersTable({
   project,
   projects,
   counts,
+  restricted = false,
 }: PartnersTableProps) {
+  const visibleTabs = restricted ? (['meta'] as const) : TAB_ORDER
   const [rows, setRows] = useState<PartnerLead[]>(partners)
   const [pending, setPending] = useState<{
     id: string
@@ -188,7 +192,7 @@ export function PartnersTable({
       <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-uk-line">
         <div className="flex flex-wrap items-center gap-1">
-          {TAB_ORDER.map((key) => (
+          {visibleTabs.map((key) => (
             <a
               key={key}
               href={buildHref(key, 1, key === 'meta' ? project : null)}

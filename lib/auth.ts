@@ -3,6 +3,7 @@ import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
+import { isRestrictedAdmin, RESTRICTED_ADMIN_HOME } from '@/lib/admin-access'
 import type { AdminUser, AdminRole } from '@/lib/auth-types'
 
 export type { AdminUser, AdminRole } from '@/lib/auth-types'
@@ -122,6 +123,33 @@ export async function requireApiAdmin(): Promise<
     }
   }
   return { user }
+}
+
+/**
+ * Page guard for full-admin-only pages (everything except the two Meta
+ * lead pages). Restricted accounts are redirected to their home.
+ */
+export async function requireFullAdmin(): Promise<AdminUser> {
+  const user = await requireAdmin()
+  if (isRestrictedAdmin(user)) redirect(RESTRICTED_ADMIN_HOME)
+  return user
+}
+
+/** API guard for full-admin-only endpoints (403 for restricted accounts). */
+export async function requireApiFullAdmin(): Promise<
+  { user: AdminUser } | { response: NextResponse }
+> {
+  const gate = await requireApiAdmin()
+  if ('response' in gate) return gate
+  if (isRestrictedAdmin(gate.user)) {
+    return {
+      response: NextResponse.json(
+        { success: false, error: 'Forbidden' },
+        { status: 403 },
+      ),
+    }
+  }
+  return gate
 }
 
 // ── Cookie helpers ──────────────────────────────────────────────────────────

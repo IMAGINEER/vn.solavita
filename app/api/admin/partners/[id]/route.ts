@@ -12,6 +12,7 @@
 
 import { NextResponse, type NextRequest } from 'next/server'
 import { requireApiAdmin } from '@/lib/auth'
+import { isRestrictedAdmin } from '@/lib/admin-access'
 import { supabase } from '@/lib/supabase'
 
 export const dynamic = 'force-dynamic'
@@ -64,7 +65,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 
   const { data: current, error: readError } = await supabase
     .from('vn_partner_leads')
-    .select('follow_up_log')
+    .select('follow_up_log, source')
     .eq('id', id)
     .maybeSingle()
 
@@ -79,6 +80,17 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     return NextResponse.json(
       { success: false, error: 'Not found' },
       { status: 404 },
+    )
+  }
+
+  // Restricted accounts can only touch Meta 招商 rows.
+  if (
+    isRestrictedAdmin(gate.user) &&
+    (current as { source?: string | null }).source !== 'meta_instant_form'
+  ) {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden' },
+      { status: 403 },
     )
   }
 

@@ -2,10 +2,10 @@
 //   PUT    update category
 //   DELETE delete category (RESTRICT will block if posts reference it)
 //
-// Gated by requireApiAdmin().
+// Gated by requireApiFullAdmin().
 
 import { NextResponse, type NextRequest } from 'next/server'
-import { requireApiAdmin } from '@/lib/auth'
+import { requireApiFullAdmin } from '@/lib/auth'
 import {
   deleteCategory,
   updateCategory,
@@ -36,7 +36,7 @@ function readPayload(value: unknown):
 }
 
 export async function PUT(req: NextRequest, ctx: Ctx) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   const parsed = readPayload(await req.json().catch(() => null))
@@ -58,7 +58,7 @@ export async function PUT(req: NextRequest, ctx: Ctx) {
 }
 
 export async function DELETE(_req: NextRequest, ctx: Ctx) {
-  const gate = await requireApiAdmin()
+  const gate = await requireApiFullAdmin()
   if ('response' in gate) return gate.response
 
   const { id } = await ctx.params

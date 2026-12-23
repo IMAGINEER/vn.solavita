@@ -1,4 +1,4 @@
-import { requireAdmin } from '@/lib/auth'
+import { requireFullAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { DataErrorNotice } from '../DataErrorNotice'
 import { ContactsTable, type ContactLead } from './ContactsTable'
@@ -6,7 +6,7 @@ import { ContactsTable, type ContactLead } from './ContactsTable'
 export const dynamic = 'force-dynamic'
 
 export default async function ContactsPage() {
-  await requireAdmin()
+  await requireFullAdmin()
 
   // vn_contact_leads is VN-only by table design (no `country` column).
   // Order: newest first so a fresh submission surfaces at the top.

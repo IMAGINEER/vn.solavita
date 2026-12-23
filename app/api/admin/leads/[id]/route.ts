@@ -8,6 +8,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { requireApiAdmin } from '@/lib/auth'
 import { supabase } from '@/lib/supabase'
 import { recordQualifiedLead } from '@/lib/meta/qualifiedLeads'
+import { isRestrictedAdmin } from '@/lib/admin-access'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -112,6 +113,14 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 
   const now = new Date().toISOString()
   const row = current as unknown as LeadRow
+
+  // Restricted accounts can only touch Meta 获客 rows.
+  if (isRestrictedAdmin(gate.user) && row.source !== 'meta_instant_form') {
+    return NextResponse.json(
+      { success: false, error: 'Forbidden' },
+      { status: 403 },
+    )
+  }
   const existingLog = Array.isArray(row.follow_up_log)
     ? (row.follow_up_log as unknown[])
     : []
