@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LeadsTable, type ConsultationLead } from './LeadsTable'
 import { MetaLeadsTable, type MetaLead } from './MetaLeadsTable'
 
@@ -65,13 +65,88 @@ export function LeadsTabs({
   const [project, setProject] = useState<string | null>(null)
   const [archivedProject, setArchivedProject] = useState<string | null>(null)
 
-  const webLeads = leads.filter(
+  // Live copy of the server data, refreshed by polling so new leads
+  // show up without a page reload. Local UI state (tab, filters, open
+  // follow-up modal) is untouched by a refresh.
+  const [liveLeads, setLiveLeads] = useState(leads)
+  const [liveMetaLeads, setLiveMetaLeads] = useState(metaLeads)
+  const [liveMetaError, setLiveMetaError] = useState(metaError)
+  const lastPayloadRef = useRef('')
+
+  useEffect(() => {
+    setLiveLeads(leads)
+  }, [leads])
+  useEffect(() => {
+    setLiveMetaLeads(metaLeads)
+  }, [metaLeads])
+  useEffect(() => {
+    setLiveMetaError(metaError)
+  }, [metaError])
+
+  useEffect(() => {
+    let stopped = false
+    let inFlight = false
+
+    const poll = async () => {
+      if (stopped || inFlight) return
+      if (typeof document !== 'undefined' && document.hidden) return
+      inFlight = true
+      try {
+        const res = await fetch('/api/admin/leads/feed', {
+          cache: 'no-store',
+        })
+        if (!res.ok || stopped) return
+        const data = (await res.json()) as {
+          leads?: ConsultationLead[]
+          metaLeads?: MetaLead[]
+          metaError?: string | null
+        }
+        if (!Array.isArray(data.leads)) return
+        const nextMetaLeads = Array.isArray(data.metaLeads)
+          ? data.metaLeads
+          : []
+        const serialized = JSON.stringify({
+          leads: data.leads,
+          metaLeads: nextMetaLeads,
+          metaError: data.metaError ?? null,
+        })
+        if (serialized === lastPayloadRef.current) return
+        lastPayloadRef.current = serialized
+        setLiveLeads(data.leads)
+        setLiveMetaLeads(nextMetaLeads)
+        setLiveMetaError(data.metaError ?? null)
+      } catch {
+        // Network hiccup — keep showing what we have; next tick retries.
+      } finally {
+        inFlight = false
+      }
+    }
+
+    const handleVisibility = () => {
+      if (!document.hidden) void poll()
+    }
+
+    const timer = window.setInterval(() => {
+      void poll()
+    }, 15_000)
+    document.addEventListener('visibilitychange', handleVisibility)
+
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', handleVisibility)
+    }
+  }, [])
+
+  const activeMetaError = liveMetaError
+
+  const webLeads = liveLeads.filter(
     (l) => l.source !== 'meta_instant_form' && !l.archived_at,
   )
-  const metaCustomerLeads = leads.filter(
+  const metaCustomerLeads = liveLeads.filter(
     (l) => l.source === 'meta_instant_form' && !l.archived_at,
   )
-  const archivedLeads = leads.filter(
+  const archivedLeads = liveLeads.filter(
     (l) => l.source === 'meta_instant_form' && Boolean(l.archived_at),
   )
 
@@ -117,7 +192,7 @@ export function LeadsTabs({
                 count: metaCustomerLeads.length,
               },
               { key: 'web', label: '网站线索', count: webLeads.length },
-              { key: 'meta', label: 'Meta合格线索', count: metaLeads.length },
+              { key: 'meta', label: 'Meta合格线索', count: liveMetaLeads.length },
               { key: 'archived', label: '已归档', count: archivedLeads.length },
             ] as const
           )
@@ -168,14 +243,14 @@ export function LeadsTabs({
 
       {tab === 'meta' && (
         <>
-          {metaError && (
+          {activeMetaError && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-              vn_meta_leads 读取失败（{metaError}）。若尚未执行
+              vn_meta_leads 读取失败（{activeMetaError}）。若尚未执行
               {' '}supabase/migrations/20261117000000_vn_meta_leads.sql，
               请先在 Supabase SQL Editor 中运行。
             </div>
           )}
-          <MetaLeadsTable leads={metaLeads} />
+          <MetaLeadsTable leads={liveMetaLeads} />
         </>
       )}
 
