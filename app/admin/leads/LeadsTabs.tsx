@@ -4,7 +4,11 @@ import { useState } from 'react'
 import { LeadsTable, type ConsultationLead } from './LeadsTable'
 import { MetaLeadsTable, type MetaLead } from './MetaLeadsTable'
 
-/** Real Meta Campaign name stored on the row (attribution.meta.campaign_name). */
+/**
+ * Campaign name for the 项目 filter: the real Meta Campaign name
+ * (attribution.meta.campaign_name), falling back to the route label
+ * for older rows ingested before ad names were stored.
+ */
 function metaCampaignName(l: ConsultationLead): string | null {
   let value: unknown = l.attribution
   if (typeof value === 'string') {
@@ -15,10 +19,16 @@ function metaCampaignName(l: ConsultationLead): string | null {
     }
   }
   if (!value || typeof value !== 'object') return null
-  const meta = (value as { meta?: { campaign_name?: unknown } }).meta
-  return typeof meta?.campaign_name === 'string' && meta.campaign_name
-    ? meta.campaign_name
-    : null
+  const meta = (
+    value as { meta?: { campaign_name?: unknown; campaign_label?: unknown } }
+  ).meta
+  if (typeof meta?.campaign_name === 'string' && meta.campaign_name) {
+    return meta.campaign_name
+  }
+  if (typeof meta?.campaign_label === 'string' && meta.campaign_label) {
+    return meta.campaign_label === 'Meta 获客' ? null : meta.campaign_label
+  }
+  return null
 }
 
 type TabKey = 'web' | 'meta-customer' | 'meta' | 'archived'
@@ -153,7 +163,7 @@ export function LeadsTabs({
             来自 Meta Instant Form 的获客广告线索，已写入
             consultation_leads（source = meta_instant_form）。
           </p>
-          <LeadsTable leads={filteredMetaCustomerLeads} />
+          <LeadsTable leads={filteredMetaCustomerLeads} hideEmail />
         </>
       )}
 
@@ -175,7 +185,7 @@ export function LeadsTabs({
           <p className="text-xs text-uk-slate">
             已归档的 Meta 获客历史线索。归档状态与联系状态相互独立，归档后不再显示在「Meta 获客」中。
           </p>
-          <LeadsTable leads={filteredArchivedLeads} />
+          <LeadsTable leads={filteredArchivedLeads} hideEmail />
         </>
       )}
 

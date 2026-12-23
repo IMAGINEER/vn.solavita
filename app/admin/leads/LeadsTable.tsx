@@ -103,13 +103,88 @@ function wasResubmitted(l: ConsultationLead): boolean {
   return l.updated_at > l.created_at
 }
 
+/** The `attribution.meta` object (tolerates a JSON string value). */
+function readMeta(l: ConsultationLead): Record<string, unknown> | null {
+  let value: unknown = l.attribution
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      return null
+    }
+  }
+  if (!value || typeof value !== 'object') return null
+  const meta = (value as { meta?: unknown }).meta
+  return meta && typeof meta === 'object'
+    ? (meta as Record<string, unknown>)
+    : null
+}
+
 /** Campaign / sub-track label written by the Meta ingestion route. */
 function metaCampaignLabel(l: ConsultationLead): string | null {
-  if (!l.attribution || typeof l.attribution !== 'object') return null
-  const meta = (l.attribution as { meta?: { campaign_label?: unknown } }).meta
-  return typeof meta?.campaign_label === 'string'
-    ? meta.campaign_label
+  const meta = readMeta(l)
+  return typeof meta?.campaign_label === 'string' ? meta.campaign_label : null
+}
+
+/** Real Meta Campaign name, when the Ads API lookup succeeded. */
+function metaCampaignName(l: ConsultationLead): string | null {
+  const meta = readMeta(l)
+  return typeof meta?.campaign_name === 'string' && meta.campaign_name
+    ? meta.campaign_name
     : null
+}
+
+/** Campaign project short label: 「海防 · 获客」 / 「胡志明 · 获客」. */
+const VN_PLACE_BY_TOKEN: Record<string, string> = {
+  haiphong: '海防',
+  hp: '海防',
+  hcm: '胡志明',
+  hochiminh: '胡志明',
+  saigon: '胡志明',
+  tphcm: '胡志明',
+  hanoi: '河内',
+  hn: '河内',
+  danang: '岘港',
+  bacgiang: '北江',
+  bg: '北江',
+  haiduong: '海阳',
+  binhduong: '平阳',
+  dongnai: '同奈',
+  longan: '隆安',
+  cantho: '芹苴',
+  nghean: '义安',
+  thanhhoa: '清化',
+  quangninh: '广宁',
+  khanhhoa: '庆和',
+  hue: '顺化',
+}
+
+function metaShortLabel(l: ConsultationLead): string | null {
+  const campaign = metaCampaignName(l) ?? ''
+  const label = metaCampaignLabel(l) ?? ''
+  const haystack = `${campaign} ${label}`.trim()
+  if (!haystack) return null
+
+  const tokens = haystack
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean)
+
+  const place = tokens
+    .map((token) => VN_PLACE_BY_TOKEN[token])
+    .find(Boolean)
+
+  const kind = /招商|partner|dealer|distributor/i.test(haystack)
+    ? '招商'
+    : '获客'
+
+  if (place) return `${place} · ${kind}`
+  if (label && label !== 'Meta 获客' && label !== 'Meta 招商') return label
+  if (campaign) return campaign
+  return null
 }
 
 /** Original Meta lead time, stored in attribution for backfilled rows. */
@@ -296,15 +371,15 @@ function SourceCell({ lead }: { lead: ConsultationLead }) {
   // raw answers) rather than the flat UTM shape this cell classifies.
   if (lead.source === 'meta_instant_form') {
     const label = metaCampaignLabel(lead)
+    const campaign = metaCampaignName(lead)
+    const short = metaShortLabel(lead)
     return (
       <Badge
         variant="outline"
-        title={label ?? 'Meta Instant Form'}
+        title={campaign ?? label ?? 'Meta Instant Form'}
         className="max-w-full"
       >
-        <span className="min-w-0 truncate">
-          Meta{label ? ` · ${label.slice(0, 16)}` : ''}
-        </span>
+        <span className="min-w-0 truncate">{short ?? 'Meta 获客'}</span>
       </Badge>
     )
   }
@@ -340,7 +415,14 @@ function SourceCell({ lead }: { lead: ConsultationLead }) {
   )
 }
 
-export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
+export function LeadsTable({
+  leads,
+  hideEmail = false,
+}: {
+  leads: ConsultationLead[]
+  /** Hide the 邮箱 column (Meta Instant Form leads have no real email). */
+  hideEmail?: boolean
+}) {
   const [rows, setRows] = useState(leads)
 
   useEffect(() => {
@@ -411,12 +493,22 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
         <TableHeader>
           <TableRow>
             <TableHead className="w-[11%] px-2">时间</TableHead>
-            <TableHead className="w-[9%] px-2">姓名</TableHead>
-            <TableHead className="w-[14%] px-2">邮箱</TableHead>
-            <TableHead className="w-[10%] px-2">电话</TableHead>
-            <TableHead className="w-[9%] px-2">城市</TableHead>
+            <TableHead className={`px-2 ${hideEmail ? 'w-[13%]' : 'w-[9%]'}`}>
+              姓名
+            </TableHead>
+            {!hideEmail && (
+              <TableHead className="w-[14%] px-2">邮箱</TableHead>
+            )}
+            <TableHead className={`px-2 ${hideEmail ? 'w-[12%]' : 'w-[10%]'}`}>
+              电话
+            </TableHead>
+            <TableHead className={`px-2 ${hideEmail ? 'w-[11%]' : 'w-[9%]'}`}>
+              城市
+            </TableHead>
             <TableHead className="w-[12%] px-2">来源</TableHead>
-            <TableHead className="w-[23%] px-2">详情</TableHead>
+            <TableHead className={`px-2 ${hideEmail ? 'w-[29%]' : 'w-[23%]'}`}>
+              详情
+            </TableHead>
             <TableHead className="w-[12%] px-2">状态</TableHead>
           </TableRow>
         </TableHeader>
@@ -449,18 +541,20 @@ export function LeadsTable({ leads }: { leads: ConsultationLead[] }) {
                   </div>
                 </TableCell>
                 <TableCell className="break-words">{name || '-'}</TableCell>
-                <TableCell className="break-all">
-                  {invalidEmail ? (
-                    <span className="text-uk-slate">-</span>
-                  ) : (
-                    <a
-                      href={`mailto:${l.email}`}
-                      className="text-uk-teal-dark hover:underline"
-                    >
-                      {l.email}
-                    </a>
-                  )}
-                </TableCell>
+                {!hideEmail && (
+                  <TableCell className="break-all">
+                    {invalidEmail ? (
+                      <span className="text-uk-slate">-</span>
+                    ) : (
+                      <a
+                        href={`mailto:${l.email}`}
+                        className="text-uk-teal-dark hover:underline"
+                      >
+                        {l.email}
+                      </a>
+                    )}
+                  </TableCell>
+                )}
                 <TableCell>{l.phone || '-'}</TableCell>
                 <TableCell
                   className="break-words"
