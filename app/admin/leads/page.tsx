@@ -43,6 +43,40 @@ const LEAD_COLUMNS_FULL =
   // 20261221000000_vn_lead_archive.sql.
   ', archived_at'
 
+/**
+ * Lead time used for the list order: the original Meta submission time
+ * (meta_created_at, falling back to attribution.meta.created_time),
+ * else created_at. Backfilled / re-synced rows therefore sort by when
+ * the lead was really submitted, not when the row was written.
+ */
+function leadSortTime(lead: ConsultationLead): number {
+  let fromAttribution: string | null = null
+  let value: unknown = lead.attribution
+  if (typeof value === 'string') {
+    try {
+      value = JSON.parse(value)
+    } catch {
+      value = null
+    }
+  }
+  if (value && typeof value === 'object') {
+    const meta = (value as { meta?: { created_time?: unknown } }).meta
+    if (typeof meta?.created_time === 'string') {
+      fromAttribution = meta.created_time
+    }
+  }
+  const candidates = [
+    lead.meta_created_at,
+    fromAttribution,
+    lead.created_at,
+  ].filter((v): v is string => Boolean(v))
+  for (const candidate of candidates) {
+    const t = Date.parse(candidate)
+    if (!Number.isNaN(t)) return t
+  }
+  return 0
+}
+
 export default async function LeadsPage() {
   const user = await requireAdmin()
   const restricted = isRestrictedAdmin(user)
@@ -100,6 +134,9 @@ export default async function LeadsPage() {
       (lead) => lead.source === 'meta_instant_form' && !lead.archived_at,
     )
   }
+  // Newest real submission on top, oldest at the bottom — independent
+  // of when the row was written (backfilled leads keep their slot).
+  leads = [...leads].sort((a, b) => leadSortTime(b) - leadSortTime(a))
 
   // ── Meta合格线索 tab ─────────────────────────────────────────────
   // vn_meta_leads is the Conversions API CRM side (migration

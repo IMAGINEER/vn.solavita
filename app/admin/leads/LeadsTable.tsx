@@ -370,17 +370,37 @@ function SourceCell({ lead }: { lead: ConsultationLead }) {
   // Meta Instant Form rows carry their own `meta` payload (campaign ids,
   // raw answers) rather than the flat UTM shape this cell classifies.
   if (lead.source === 'meta_instant_form') {
+    const meta = readMeta(lead)
     const label = metaCampaignLabel(lead)
     const campaign = metaCampaignName(lead)
+    const adName =
+      typeof meta?.ad_name === 'string' && meta.ad_name ? meta.ad_name : null
+    const adsetName =
+      typeof meta?.adset_name === 'string' && meta.adset_name
+        ? meta.adset_name
+        : null
     const short = metaShortLabel(lead)
+    const tooltip = [
+      campaign ? `Campaign: ${campaign}` : label ? `标签: ${label}` : null,
+      adsetName ? `Ad set: ${adsetName}` : null,
+      adName ? `Ad: ${adName}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n')
     return (
-      <Badge
-        variant="outline"
-        title={campaign ?? label ?? 'Meta Instant Form'}
-        className="max-w-full"
+      <div
+        className="flex min-w-0 max-w-full flex-col items-start gap-1"
+        title={tooltip || undefined}
       >
-        <span className="min-w-0 truncate">{short ?? 'Meta 获客'}</span>
-      </Badge>
+        <Badge variant="outline" className="max-w-full">
+          <span className="min-w-0 truncate">{short ?? 'Meta 获客'}</span>
+        </Badge>
+        {adName && (
+          <span className="block max-w-full truncate text-xs leading-tight text-uk-slate">
+            {adName}
+          </span>
+        )}
+      </div>
     )
   }
 
