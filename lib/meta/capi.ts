@@ -37,7 +37,13 @@ import crypto from 'crypto'
 export const META_CAPI_ENABLED = process.env.META_CAPI_ENABLED === 'true'
 
 export const META_API_VERSION = 'v27.0'
-export const META_DATASET_ID = '1349702563999812'
+/**
+ * Dataset (Pixel) that receives the CRM lead-stage events. Override with
+ * META_CAPI_DATASET_ID so the VN account's own dataset can be used
+ * without a code change.
+ */
+export const META_DATASET_ID =
+  process.env.META_CAPI_DATASET_ID?.trim() || '1349702563999812'
 export const META_GRAPH_URL = `https://graph.facebook.com/${META_API_VERSION}/${META_DATASET_ID}/events`
 
 /**

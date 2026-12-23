@@ -163,13 +163,7 @@ export function LeadsTabs({
       {tab === 'web' && <LeadsTable leads={webLeads} />}
 
       {tab === 'meta-customer' && (
-        <>
-          <p className="text-xs text-uk-slate">
-            来自 Meta Instant Form 的获客广告线索，已写入
-            consultation_leads（source = meta_instant_form）。
-          </p>
-          <LeadsTable leads={filteredMetaCustomerLeads} hideEmail />
-        </>
+        <LeadsTable leads={filteredMetaCustomerLeads} hideEmail />
       )}
 
       {tab === 'meta' && (
@@ -186,20 +180,7 @@ export function LeadsTabs({
       )}
 
       {tab === 'archived' && (
-        <>
-          <p className="text-xs text-uk-slate">
-            已归档的 Meta 获客历史线索。归档状态与联系状态相互独立，归档后不再显示在「Meta 获客」中。
-          </p>
-          <LeadsTable leads={filteredArchivedLeads} hideEmail />
-        </>
-      )}
-
-      {!restricted && (
-        <p className="text-xs text-uk-slate">
-          Meta合格线索：在 Meta 获客中标记为已成交的线索会同步到这里并按
-          Qualified 事件通过 Conversions API 发送到 Dataset 1349702563999812；
-          需要 META_CAPI_ENABLED=true 且配置 META_CAPI_ACCESS_TOKEN 才会真正发送。
-        </p>
+        <LeadsTable leads={filteredArchivedLeads} hideEmail />
       )}
     </div>
   )
