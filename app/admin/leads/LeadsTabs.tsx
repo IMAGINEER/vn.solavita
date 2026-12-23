@@ -36,9 +36,9 @@ type TabKey = 'web' | 'meta-customer' | 'meta' | 'archived'
 /**
  * Four lead views:
  *
- *   - 网站线索    — consultation_leads from the site's own forms
  *   - Meta 获客   — active consultation_leads with source =
  *                   'meta_instant_form' (customer lead-gen Instant Forms)
+ *   - 网站线索    — consultation_leads from the site's own forms
  *   - Meta合格线索 — vn_meta_leads, the CRM rows pushed to Meta's
  *                   Conversions API. Filled when a Meta 获客 lead is
  *                   marked 已成交 (won → Qualified).
@@ -58,7 +58,7 @@ export function LeadsTabs({
   /** Set when vn_meta_leads could not be read (e.g. migration not applied). */
   metaError: string | null
 }) {
-  const [tab, setTab] = useState<TabKey>('web')
+  const [tab, setTab] = useState<TabKey>('meta-customer')
   const [project, setProject] = useState<string | null>(null)
   const [archivedProject, setArchivedProject] = useState<string | null>(null)
 
@@ -108,12 +108,12 @@ export function LeadsTabs({
         <div className="flex flex-wrap items-center gap-1">
           {(
             [
-              { key: 'web', label: '网站线索', count: webLeads.length },
               {
                 key: 'meta-customer',
                 label: 'Meta 获客',
                 count: metaCustomerLeads.length,
               },
+              { key: 'web', label: '网站线索', count: webLeads.length },
               { key: 'meta', label: 'Meta合格线索', count: metaLeads.length },
               { key: 'archived', label: '已归档', count: archivedLeads.length },
             ] as const
