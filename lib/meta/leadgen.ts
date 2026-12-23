@@ -362,6 +362,7 @@ export function parseMetaLeadFields(
       key === 'full_name' ||
       key.includes('ho_ten') ||
       key.includes('ho_va_ten') ||
+      key.includes('ten_day_du') ||
       key === 'name',
   )
   const explicitFirst = find(
@@ -393,6 +394,10 @@ export function parseMetaLeadFields(
       key.includes('thanh_pho') ||
       key.includes('tinh_thanh') ||
       key === 'tinh' ||
+      key.includes('quan_huyen') ||
+      key === 'huyen' ||
+      key.endsWith('_huyen') ||
+      key.includes('district') ||
       key.includes('city') ||
       key.includes('province'),
   )
